@@ -30,9 +30,11 @@
   - _Requirements: 3.5_
 - [x] 5.5. [P0] Codex — Add one-at-a-time walking encounters with difficulty tiers and collision-aware pursuit.
   - _Requirements: 3.6_
-- [ ] 6. [P1] Codex — Route unified events and add displacement-based footsteps.
-  - Branch `codex/06-sound-routing`. Define the ordered event-consumer contract with Kiro before merging. Add tests for emission order, actual travel and intensity profiles.
+- [x] 6. [P1] Kiro and Codex — Route unified events and add displacement-based footsteps.
+  - Keep the existing SoundEvent contract and verify travel-based footsteps, sprint and crouch profiles, plus machinery timing.
   - _Requirements: 3.1, 3.2_
+- [x] 6.1. [P1] Codex — Add a bright spherical crest, restrained overlap glow and visual signatures for the shared sound sources.
+  - _Requirements: 2.2, 2.3, 3.1, 3.4_
 - [ ] 7. [P1] Kiro engine — Implement waypoint graph, deterministic A* and pure creature hearing/FSM.
   - Branch `kiro/07-creature`. Own `src/creatures/` and creature tests. Build against the agreed event contract. Include properties for out-of-range hearing and replay determinism.
   - _Requirements: 3.2, 3.3, 6.3_

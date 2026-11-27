@@ -7,10 +7,12 @@ uniform float strength;
 uniform float radius;
 uniform float speed;
 uniform float fade;
+uniform float edgeWidth;
 uniform float arrivalDelay;
 varying float signalStrength;
 varying float returnRange;
 varying float surfaceTone;
+varying float waveCrest;
 varying vec2 grainAndGlow;
 
 void main() {
@@ -24,7 +26,7 @@ void main() {
   float glow = smoothstep(0.61, 1.15, variation.y) * (0.45 + 0.55 * fract(seed * 92.183));
   float age = elapsed - distance / speed - timing * arrivalDelay;
   float duration = fade * variation.w;
-  float retention = mix(1.0, tone > 2.5 ? 0.81 : 0.58, smoothstep(0.19, 1.0, normalizedRange));
+  float retention = mix(1.0, tone > 2.5 ? 0.86 : 0.57, smoothstep(0.16, 1.0, normalizedRange));
 
   if (age <= 0.0 || age >= duration || dropout > retention) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -35,13 +37,16 @@ void main() {
 
   float angle = dot(normal, incident / max(distance, 0.001));
   float facing = tone > 1.5 && tone < 2.5 ? abs(angle) : max(angle, 0.0);
-  float reflection = mix(0.43, 1.0, sqrt(facing));
-  float attenuation = mix(1.0, 0.24, pow(normalizedRange, 1.05));
-  float attack = smoothstep(0.0, 0.048 + 0.030 * timing, age);
-  float envelope = pow(1.0 - age / duration, 1.65);
-  signalStrength = strength * reflection * attenuation * attack * envelope * variation.y * variation.z;
+  float reflection = mix(0.42, 1.0, sqrt(facing));
+  float attenuation = mix(1.0, 0.22, normalizedRange / (0.48 + 0.52 * normalizedRange));
+  float frontAge = age / edgeWidth;
+  float crest = smoothstep(0.0, 0.26, frontAge) * (1.0 - smoothstep(0.3, 1.4, frontAge));
+  float trail = smoothstep(0.0, 0.28, frontAge) * pow(1.0 - age / duration, 2.05);
+  float envelope = 0.65 * crest * (1.0 - age / duration) + trail * 0.47;
+  signalStrength = strength * reflection * attenuation * envelope * variation.y * variation.z;
   returnRange = distance;
   surfaceTone = tone;
+  waveCrest = crest;
   grainAndGlow = vec2(fract(seed * 31.417), glow);
 
   vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);

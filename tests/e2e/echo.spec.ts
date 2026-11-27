@@ -30,7 +30,7 @@ async function scanColors(page: Page) {
     context.drawImage(image, 0, 0)
     image.close()
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
-    const colors = { total: 0, blue: 0, warm: 0, green: 0, monster: 0 }
+    const colors = { total: 0, blue: 0, warm: 0, green: 0, cyan: 0, monster: 0 }
     for (let index = 0; index < pixels.length; index += 4) {
       const r = pixels[index]!
       const g = pixels[index + 1]!
@@ -42,6 +42,7 @@ async function scanColors(page: Page) {
       if (Math.max(r, g, b) > 55) colors.total++
       if (b > 65 && b > 1.24 * g) colors.blue++
       if (r > 65 && r > 1.35 * b) colors.warm++
+      if (g > 50 && b > 55 && g > 1.35 * r && b > 1.4 * r) colors.cyan++
       if (g > 65 && g > 1.18 * r && g > 1.13 * b) colors.green++
     }
     return colors
@@ -59,9 +60,23 @@ test('renders the facility monster before a pulse and fades the environment back
   const darkReturns = idle.total
   await page.screenshot({ path: testInfo.outputPath('facility-monsters.png') })
   expect(darkReturns).toBeLessThan(20)
+  const frameTimes = page.evaluate(() => new Promise<number[]>((resolve) => {
+    const intervals: number[] = []
+    let previous = 0
+    function sample(now: number) {
+      if (previous > 0) intervals.push(now - previous)
+      previous = now
+      if (intervals.length === 45) resolve(intervals)
+      else requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  }))
   await page.keyboard.press('Space')
   await expect(page.getByRole('status')).toHaveText('Pulses sent · 1')
   await expect.poll(async () => (await scanColors(page)).total, { timeout: 2000, intervals: [80, 120, 150] }).toBeGreaterThan(100)
+  await page.screenshot({ path: testInfo.outputPath('manual-wave.png') })
+  const frames = (await frameTimes).sort((a, b) => a - b)
+  console.log('Manual wave frame times (ms)', { median: frames[22], p95: frames[42] })
   await expect.poll(async () => (await scanColors(page)).total, { timeout: 6500 }).toBeLessThanOrEqual(darkReturns + 2)
   expect((await scanColors(page)).monster).toBeGreaterThan(idle.monster)
   expect(errors).toEqual([])
@@ -114,11 +129,11 @@ test('can send keyboard pulses with microphone access denied', async ({ page }) 
   expect(await page.evaluate(() => window.echoMicrophoneRequests)).toBe(0)
 })
 
-test('walks out to the forest and sees a multicolor scan', async ({ page }, testInfo) => {
+test('walks out to the forest and sees cyan returns', async ({ page }, testInfo) => {
   await startWithKeyboard(page)
   await page.keyboard.down('Shift')
   await page.keyboard.down('w')
-  await page.waitForTimeout(4300)
+  await page.waitForTimeout(5600)
   await page.keyboard.up('w')
   await page.keyboard.up('Shift')
   await page.keyboard.down('s')
@@ -137,10 +152,8 @@ test('walks out to the forest and sees a multicolor scan', async ({ page }, test
   await page.screenshot({ path: testInfo.outputPath('crawler.png') })
   await page.keyboard.press('Space')
 
-  await expect.poll(async () => {
-    const colors = await scanColors(page)
-    return Math.min(colors.blue, colors.warm, colors.green)
-  }, { timeout: 1900, intervals: [120, 120, 160] }).toBeGreaterThan(45)
+  await expect.poll(async () => (await scanColors(page)).cyan,
+    { timeout: 1900, intervals: [80, 120, 160] }).toBeGreaterThan(100)
   const screenshot = testInfo.outputPath('forest-scan.png')
   await page.screenshot({ path: screenshot })
   await testInfo.attach('forest scan', { path: screenshot, contentType: 'image/png' })
@@ -149,4 +162,31 @@ test('walks out to the forest and sees a multicolor scan', async ({ page }, test
   await page.keyboard.down('s')
   await expect(page.getByText('Facility', { exact: true })).toBeVisible({ timeout: 4500 })
   await page.keyboard.up('s')
+})
+
+test('walking sends cyan pulses and a nearby panel returns amber', async ({ page }, testInfo) => {
+  await startWithKeyboard(page)
+  await page.keyboard.down('ArrowDown')
+  await page.waitForTimeout(310)
+  await page.keyboard.up('ArrowDown')
+  await page.keyboard.down('d')
+  try {
+    await expect.poll(async () => (await scanColors(page)).cyan, { timeout: 3600, intervals: [80, 80, 100] }).toBeGreaterThan(20)
+  } finally {
+    await page.keyboard.up('d')
+  }
+  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+
+  // Start the panel check from a known pose, independent of footstep screenshot timing.
+  await startWithKeyboard(page)
+  await page.keyboard.down('d')
+  await page.waitForTimeout(410)
+  await page.keyboard.up('d')
+  await page.keyboard.down('ArrowRight')
+  await page.waitForTimeout(240)
+  await page.keyboard.up('ArrowRight')
+  await expect.poll(async () => (await scanColors(page)).warm, { timeout: 1600 }).toBeLessThan(5)
+  await page.keyboard.press('e')
+  await expect.poll(async () => (await scanColors(page)).warm, { timeout: 1900, intervals: [40, 60] }).toBeGreaterThan(30)
+  await page.screenshot({ path: testInfo.outputPath('control-panel-wave.png') })
 })

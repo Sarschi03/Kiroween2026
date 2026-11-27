@@ -56,3 +56,11 @@ The production build, 22 Vitest tests and four Playwright tests passed. Unit tes
 ## 2026-11-27 · Codex · walking encounters
 
 Added one-at-a-time encounters, four difficulty tiers, collision-aware pursuit and distance-driven walking animation. The build, 25 Vitest tests and four Playwright tests passed. Hearing and attack behavior are still separate.
+
+## 2026-11-27 · Kiro and Codex · acoustic wavefronts
+
+Kiro ran under Claude Sonnet 4.5 and implemented displacement-based footsteps and periodic machinery emitters against SoundEvent. Codex integrated the renderer, fixed mutable-position snapshots and moved the machinery source outside its cabinet so the occlusion test can see it. The amber control panel now emits through the same event path when activated with E.
+
+The GPU evaluates a spherical crest and fading trail, combines overlapping returns with bounded blending and retains a few dim points longer. The scan pool gives manual pulses priority under load. Per-cell blocker filtering reduces repeated intersection work for frequent footsteps. Headless Chromium was used after T3 preview snapshots timed out twice. The existing bundle-size warning remains. Hardware GPU frame times remain unmeasured.
+
+Final verification passed the production build, 45 Vitest tests and five Playwright tests. A 45-frame manual-wave sample at 960 × 540 reported 16.7 ms median and 16.7 ms p95 in headless Chromium. The browser captures showed cyan surfaces, amber panel returns and red creatures against black.

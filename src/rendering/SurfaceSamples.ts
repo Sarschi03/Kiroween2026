@@ -1,5 +1,5 @@
 import { forestBounds, seededRandom, trailDistance, trees } from '../world/Forest'
-import { buildingWalls, ceilings, doorHeader, doorJambs, floors, postBlocks, rockBlocks } from '../world/Level'
+import { buildingWalls, ceilings, controlPanelBlock, doorHeader, doorJambs, floors, postBlocks, rockBlocks } from '../world/Level'
 import type { Block, Point } from '../world/Level'
 
 export type SurfaceSample = Point & { normal: Point; tone: number }
@@ -128,7 +128,9 @@ export function sampleSurfaces(seed = 701): SurfaceSample[] {
       face(max.x - min.x, max.z - min.z, 200, normal, structure, (u, v) => ({ x: min.x + u, y, z: min.z + v }))
     }
   }
-  for (const wall of joinedWalls(buildingWalls)) sampleBlock(wall, structure, 420)
+  for (const wall of joinedWalls(buildingWalls)) {
+    sampleBlock(wall, wall === controlPanelBlock ? marker : structure, 420)
+  }
   for (const edge of [...doorJambs, doorHeader, ...postBlocks]) sampleBlock(edge, marker, 570)
   for (const rock of rockBlocks) sampleBlock(rock, structure, 340)
 

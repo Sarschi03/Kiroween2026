@@ -30,6 +30,8 @@ function block(x: number, z: number, width: number, depth: number, top: number, 
   }
 }
 
+export const controlPanelBlock = block(2.65, 2.25, 1.2, 1.35, 1.4)
+
 export const buildingWalls: readonly Block[] = [
   ...tiles.flatMap((tile) => directions
     .filter((dir) => !tileKeys.has(`${tile.x + dir.x},${tile.z + dir.z}`)
@@ -42,7 +44,7 @@ export const buildingWalls: readonly Block[] = [
       ceilingHeight,
     ))),
   block(-2.6, 1.4, 1.15, 2.1, 2.35),
-  block(2.65, 2.25, 1.2, 1.35, 1.4),
+  controlPanelBlock,
 ]
 
 export const doorJambs = [-11.08, -8.92].map((z) => block(forestBounds.west, z, 0.34, 0.16, 2.5))

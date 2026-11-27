@@ -20,6 +20,7 @@ export class PlayerController {
     private readonly sensitivity: () => number,
     private readonly onPulse: () => void,
     private readonly onPause: () => void,
+    private readonly onInteract?: () => void,
   ) {
     this.camera.position.set(spawn.x, spawn.y, spawn.z)
     this.camera.rotation.order = 'YXZ'
@@ -39,9 +40,8 @@ export class PlayerController {
     const tilt = Number(this.keys.has('ArrowUp')) - Number(this.keys.has('ArrowDown'))
     this.look(turn * dt * 1.75, tilt * dt * 1.25)
 
-    const crouch = this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.keys.has('ControlRight')
-    const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')
-    const distance = dt * (crouch ? 1.25 : sprint ? 4.7 : 2.8) / Math.max(1, Math.hypot(forward, strafe))
+    const gait = this.movementGait
+    const distance = dt * (gait === 'crouch' ? 1.25 : gait === 'sprint' ? 4.7 : 2.8) / Math.max(1, Math.hypot(forward, strafe))
     const cos = Math.cos(this.yaw)
     const sin = Math.sin(this.yaw)
     const pos = this.camera.position
@@ -49,13 +49,22 @@ export class PlayerController {
       x: (strafe * cos - forward * sin) * distance,
       z: (-strafe * sin - forward * cos) * distance,
     }, 0.27, walls)
-    pos.set(next.x, MathUtils.damp(pos.y, crouch ? 1.05 : spawn.y, 13, dt), next.z)
+    pos.set(next.x, MathUtils.damp(pos.y, gait === 'crouch' ? 1.05 : spawn.y, 13, dt), next.z)
+  }
+
+  get movementGait(): 'crouch' | 'sprint' | 'walk' {
+    if (this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.keys.has('ControlRight')) return 'crouch'
+    return this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 'sprint' : 'walk'
   }
 
   private readonly keydown = (event: KeyboardEvent) => {
     if (!this.enabled() || event.target instanceof HTMLInputElement) return
     if (event.code === 'Escape' || event.code === 'KeyP') {
       this.onPause()
+      return
+    }
+    if (event.code === 'KeyE') {
+      if (!event.repeat) this.onInteract?.()
       return
     }
     if (!movementKeys.has(event.code)) return

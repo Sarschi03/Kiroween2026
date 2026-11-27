@@ -1,6 +1,8 @@
 varying float signalStrength;
 varying float returnRange;
 varying float surfaceTone;
+varying float waveCrest;
+uniform float cyanBias;
 varying vec2 grainAndGlow;
 
 vec3 routeColor(float range) {
@@ -30,7 +32,13 @@ void main() {
   } else if (surfaceTone > 0.5) {
     color = routeColor(returnRange + (grain - 0.5) * 0.64);
   }
-  color = mix(color, vec3(0.84, 0.96, 1.0), 0.17 * glow * core);
-  float intensity = pow(signalStrength, 0.72);
-  gl_FragColor = vec4(color, min(1.0, intensity * (core + 0.40 * glow * halo)));
+  if (surfaceTone < 2.5) {
+    float tint = surfaceTone > 0.5 && surfaceTone < 1.5 ? cyanBias : cyanBias * 0.64;
+    color = mix(color, vec3(0.23, 0.83, 0.99), tint);
+    color = mix(color, vec3(0.63, 0.97, 1.0), waveCrest * 0.32);
+  }
+  color = mix(color, vec3(0.84, 0.96, 1.0), 0.13 * glow * core);
+  float intensity = pow(signalStrength, 0.72) * (surfaceTone > 2.5 ? 1.65 : 1.0);
+  float alpha = min(0.88, intensity * (core + 0.34 * glow * halo));
+  gl_FragColor = vec4(color * alpha, alpha);
 }

@@ -1,16 +1,17 @@
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Points, ShaderMaterial, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, Group, OneFactor, OneMinusSrcColorFactor, Points, ShaderMaterial, Vector3, ZeroFactor } from 'three'
 import { pulseFade, pulseSpeed } from '../audio/SoundEvent'
 import type { SoundEvent } from '../audio/SoundEvent'
 import { segmentBlocked } from '../player/Collision'
 import { seededRandom } from '../world/Forest'
 import { occluders } from '../world/Level'
+import { pulseStyle } from './PulseStyle'
 import { sampleSurfaces } from './SurfaceSamples'
 import vertexShader from './shaders/echo.vert.glsl?raw'
 import fragmentShader from './shaders/echo.frag.glsl?raw'
 
 const cellSize = 4
 const maxActivePulses = 7
-const maxArrivalDelay = 0.055
+const maxArrivalDelay = 0.038
 const maxDecay = 1.48
 
 function prepareLevelCloud() {
@@ -94,6 +95,8 @@ export class ParticleSystem {
       radius: { value: 1 },
       speed: { value: pulseSpeed },
       fade: { value: pulseFade },
+      edgeWidth: { value: 0.09 },
+      cyanBias: { value: 0.64 },
       arrivalDelay: { value: maxArrivalDelay },
     }
     const material = new ShaderMaterial({
@@ -101,20 +104,28 @@ export class ParticleSystem {
       fragmentShader,
       uniforms,
       transparent: true,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcColorFactor,
+      blendSrcAlpha: ZeroFactor,
+      blendDstAlpha: OneFactor,
       depthWrite: false,
     })
     const cloud = new Points(geometry, material)
     cloud.frustumCulled = false
     cloud.visible = false
 
-    return { cloud, geometry, material, uniforms, index, indices, started: -Infinity, expires: -Infinity }
+    return { cloud, geometry, material, uniforms, index, indices, started: -Infinity, expires: -Infinity, priority: 0 }
   }
 
   emit(event: SoundEvent) {
     if (event.intensity <= 0) return
     const { position, radius, timestamp } = event
+    const style = pulseStyle[event.source]
     const scan = this.scans.find((slot) => slot.expires <= timestamp)
-      ?? this.scans.reduce((oldest, slot) => slot.started < oldest.started ? slot : oldest)
+      ?? this.scans.reduce((first, slot) => slot.priority < first.priority
+        || (slot.priority === first.priority && slot.started < first.started) ? slot : first)
+    if (scan.expires > timestamp && scan.priority > style.priority) return
     const minX = position.x - radius
     const maxX = position.x + radius
     const minZ = position.z - radius
@@ -127,12 +138,18 @@ export class ParticleSystem {
       for (let z = Math.floor(minZ / cellSize); z <= Math.floor(maxZ / cellSize); z++) {
         const cell = this.cloud.cells.get(`${x},${z}`)
         if (!cell) continue
+        const rayMinX = Math.min(position.x, x * cellSize)
+        const rayMaxX = Math.max(position.x, (x + 1) * cellSize)
+        const rayMinZ = Math.min(position.z, z * cellSize)
+        const rayMaxZ = Math.max(position.z, (z + 1) * cellSize)
+        const nearbyBlockers = blockers.filter(({ min, max }) =>
+          min.x <= rayMaxX && max.x >= rayMinX && min.z <= rayMaxZ && max.z >= rayMinZ)
         for (const index of cell) {
           const point = this.cloud.samples[index]!
           const dx = point.x - position.x
           const dy = point.y - position.y
           const dz = point.z - position.z
-          if (dx * dx + dy * dy + dz * dz <= radiusSquared && !segmentBlocked(position, point, blockers)) {
+          if (dx * dx + dy * dy + dz * dz <= radiusSquared && !segmentBlocked(position, point, nearbyBlockers)) {
             scan.indices[count++] = index
           }
         }
@@ -146,10 +163,14 @@ export class ParticleSystem {
     scan.index.addUpdateRange(0, count)
     scan.index.needsUpdate = true
     scan.started = timestamp
-    scan.expires = timestamp + radius / pulseSpeed + maxArrivalDelay + pulseFade * maxDecay
+    scan.expires = timestamp + radius / pulseSpeed + maxArrivalDelay + style.fade * maxDecay
     scan.uniforms.origin.value.set(position.x, position.y, position.z)
     scan.uniforms.elapsed.value = 0
-    scan.uniforms.strength.value = event.intensity
+    scan.priority = style.priority
+    scan.uniforms.fade.value = style.fade
+    scan.uniforms.edgeWidth.value = style.edge
+    scan.uniforms.cyanBias.value = style.cyan
+    scan.uniforms.strength.value = event.intensity * style.gain
     scan.uniforms.radius.value = radius
     scan.cloud.renderOrder = timestamp
   }

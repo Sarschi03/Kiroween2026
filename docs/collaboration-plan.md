@@ -13,8 +13,8 @@ Select Kiro's model in the active session. The project profiles inherit it, avoi
 
 ## Sequence and boundaries
 
-1. **Now** — Codex owns tasks 1–5.4. Deliver the repository, spec and playable slice while Kiro is unavailable.
-2. **Next** — Codex owns task 6, the ordered sound-event integration and movement emitters. When Kiro is available, agree the interface in the design spec before branching task 7. Kiro owns `src/creatures/` and creature unit tests. Use a stable base and keep engine integration with Codex.
+1. **Now** — Codex owns tasks 1–5.5. Deliver the repository, spec and playable slice while Kiro is unavailable.
+2. **Integrated** — Kiro (Claude Sonnet 4.5) implemented the movement and machinery emitters in task 6. Codex integrated the renderer and control panel in task 6.1 using the existing SoundEvent contract. Kiro owns `src/creatures/` and creature unit tests. Use a stable base and keep engine integration with Codex.
 3. **After both merge** — Kiro owns machinery, tying creature rendering to scan events and HUD noise feedback in task 8. Codex reviews the event and renderer handoff. Kiro QA owns task 9 and confirms real Kiro feature use.
 4. **After playtest approval** — Build the escape loop, then optional microphone input and release checks. Follow the owners and priorities in [tasks.md](../.kiro/specs/echoland/tasks.md).
 

@@ -10,6 +10,7 @@ export function HUD() {
         <span><kbd>WASD</kbd> Move</span>
         <span><kbd>↔ ↑ ↓</kbd> Look or click for mouse</span>
         <span><kbd>Space</kbd> Pulse</span>
+        <span><kbd>E</kbd> Use panel</span>
         <span><kbd>Esc</kbd> Pause</span>
       </div>
       <div className="location" aria-live="polite">{area}</div>

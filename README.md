@@ -17,13 +17,14 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite and choose **Enter the facility**. Walls and tree trunks scan in blue. Nearby trail and floor returns go from ember and amber to green, cyan and blue as distance increases. Amber markers outline the exit and mark the trail.
+Open the address printed by Vite and choose **Enter the facility**. Walking produces short cyan pulses. Space sends a brighter spherical wave and nearby equipment produces localized repeating scans. The control panel reflects in amber and the active creature appears in red.
 
 | Input | Action |
 | --- | --- |
 | W A S D | Move |
 | Arrow keys or click the viewport and use the mouse | Look |
 | Space | Send a sonar pulse |
+| E | Activate the amber control panel when nearby |
 | Shift | Sprint |
 | Ctrl or C | Crouch |
 | Esc or P | Pause |
@@ -41,4 +42,4 @@ npm run test:e2e
 
 ## Development
 
-Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The next milestone adds footsteps, deterministic creature hearing and an environmental distraction to the same room and corridor.
+Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The next milestone connects deterministic creature hearing to the sound events and adds diversion behavior.

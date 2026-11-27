@@ -32,7 +32,7 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 
 ## 3. Hear and be heard · next milestone
 
-3.1 When the player takes a step, sprints, crouch-walks, uses a door or triggers machinery, the game shall publish a sound event through the same path as a manual pulse. Footsteps shall be based on actual travel. Sprinting shall produce stronger events than walking and crouch-walking shall produce weaker events.
+3.1 When the player takes a step, sprints, crouch-walks, uses the control panel or triggers machinery, the game shall publish a sound event through the same path as a manual pulse. Footsteps shall be based on actual travel. Sprinting shall produce stronger events than walking and crouch-walking shall produce weaker events.
 
 3.2 While the creature is active, renderer and creature hearing shall consume the same events. Hearing shall reject events beyond valid range and apply simplified occlusion. The creature shall investigate the last audible origin and shall require a defined perception signal to acquire the player.
 

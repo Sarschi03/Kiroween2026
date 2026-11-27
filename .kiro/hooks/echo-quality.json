@@ -1,0 +1,40 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Review gameplay test coverage",
+      "trigger": "PostFileSave",
+      "matcher": "src[\\\\/](?:audio|player|engine|creatures|world)[\\\\/].*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "Review the changed gameplay contract against the current ECHO spec task. Update focused unit or property tests where behaviors or invariants changed. Keep edits in the task branch scope and report coverage gaps."
+      }
+    },
+    {
+      "name": "Verify gameplay invariants",
+      "trigger": "PostTaskExecution",
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      },
+      "timeout": 60
+    },
+    {
+      "name": "Review runtime cleanup",
+      "trigger": "PostFileSave",
+      "matcher": "src[\\\\/](?:audio|engine|rendering|player)[\\\\/].*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "Review changed runtime code for allocation inside the frame loop, bounded work, balanced disposal and track or listener cleanup. Flag only concrete issues in scope and identify checks to run."
+      }
+    },
+    {
+      "name": "Sync completed task evidence",
+      "trigger": "PostTaskExecution",
+      "action": {
+        "type": "agent",
+        "prompt": "Check that the completed ECHO task links acceptance criteria to relevant evidence. Update requirements or design only if the contract changed. Update the development log with observed commands, results, unresolved issues and any Kiro actions actually taken."
+      }
+    }
+  ]
+}

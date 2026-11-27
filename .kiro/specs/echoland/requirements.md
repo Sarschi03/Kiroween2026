@@ -1,0 +1,73 @@
+# ECHO requirements
+
+ECHO is a first-person browser horror game set in an abandoned underground research facility. The player uses sound to reveal the world. The same sound can give away their location. The vertical slice validates navigation by echo from a dark room and corridor into a forest. The powered emergency exit, creature, microphone and full audio mix belong to later milestones.
+
+## Glossary
+
+- **Sound event** carries a world position, normalized intensity, maximum radius, source and simulation timestamp.
+- **Return** is a lit surface point reached by an acoustic pulse.
+- **Occluder** is solid facility geometry that blocks a direct path between two points.
+
+## 1. Enter and navigate the facility · vertical slice
+
+1.1 When the player activates the title screen's Enter button, the game shall place them at the room spawn, facing the passage, and show a prompt to send a pulse.
+
+1.2 While playing, the game shall support WASD movement, mouse look with pointer lock and adjustable sensitivity, arrow-key look, Shift sprinting and Ctrl or C crouching.
+
+1.3 While the player moves, the simulation shall prevent passage through solid walls and obstacles and preserve comparable travel distance across supported update rates. The corridor and its turn shall be walkable. The open doorway shall allow travel both ways between the facility and a forest trail. Both branches shall lead to the same clearing.
+
+1.4 When the player presses Escape or P, or releases active pointer lock, the game shall pause. Resume shall preserve position and pulse state. Restart shall restore the spawn and clear pulses.
+
+## 2. See with sound · vertical slice
+
+2.1 Before emitting a pulse or after all returns expire, the world renderer shall show a dark scene with no illuminated geometry.
+
+2.2 When the player taps Space while playing and off cooldown, the game shall emit a sound event at their current position. An expanding spherical pulse shall progressively light seeded, surface-bound point returns with clustered and sparse areas. Nearby surfaces and surfaces facing the source shall generally return more light. Individual returns shall vary in size, brightness, glow and decay. Structures and trunks shall scan blue. Floor and trail scatter shall shift from warm near returns to cooler distant returns. Foliage shall use blue and green accents. The game shall play a procedural sonar tone when audio is available.
+
+2.3 When a return is beyond the event radius, blocked by solid geometry or past its fade interval, it shall contribute zero visible light. Solid geometry shall also block the camera's view of lit surfaces behind it.
+
+2.4 The game shall clamp sound intensity and radius to configured limits. Increasing intensity shall never decrease the maximum radius. Each pulse shall expire after the last possible return fades.
+
+2.5 The player shall be able to start, scan, navigate, pause and restart using the keyboard alone with microphone access denied. The slice shall make zero microphone requests and offer a master volume and an interface reduced-motion setting. A low-frequency location label shall distinguish the facility, forest trail and forest clearing.
+
+## 3. Hear and be heard · next milestone
+
+3.1 When the player takes a step, sprints, crouch-walks, uses a door or triggers machinery, the game shall publish a sound event through the same path as a manual pulse. Footsteps shall be based on actual travel. Sprinting shall produce stronger events than walking and crouch-walking shall produce weaker events.
+
+3.2 While the creature is active, renderer and creature hearing shall consume the same events. Hearing shall reject events beyond valid range and apply simplified occlusion. The creature shall investigate the last audible origin and shall require a defined perception signal to acquire the player.
+
+3.3 Given identical initial states and event/update streams, the creature shall produce identical decisions and routes. Its supported states shall be Idle, Patrol, Investigate, Search, Chase and Return to patrol. It shall navigate traversable paths and abandon stale detections. Quiet movement, cover and machinery distractions shall offer testable ways to evade it.
+
+3.4 The renderer shall show amber interactive returns and red creature returns when reached by a pulse and visible. The HUD shall report noise intensity without announcing on every simulation step.
+
+3.5 For the creature art prototype, the starting room, forest trail and clearing shall feature distinct red point-cloud silhouettes. The facility and northern forest trail shall each have four authored spider placements. Monsters shall be visible without an echo when in view and unoccluded. Hearing and attacks remain deferred to the gameplay tasks.
+
+3.6 One selected creature shall be visible at a time. It shall follow the player using walkable routes, animate its stride when moving, and honor its species' speed and stopping distance.
+
+## 4. Restore emergency power and escape · later
+
+4.1 The handcrafted facility shall include a training area, narrow corridors, research rooms, machinery rooms and hiding areas. Target first completion time is five to ten minutes, measured in desktop playtests.
+
+4.2 When the player presses E near a reachable object, the game shall apply the corresponding interaction once per press. The player shall be able to collect three distinct power cells. Duplicate collection shall have no effect.
+
+4.3 When the player tries the exit before installing all three cells and restoring emergency power, it shall stay locked. Once power is restored, interacting with the exit shall end the run in victory.
+
+4.4 On capture, the game shall show a game-over screen. Victory and game over shall support restart. The HUD shall show objective progress with readable contrast.
+
+## 5. Optional microphone and spatial sound · later
+
+5.1 Only explicit opt-in shall request microphone access. Denial, unavailability or lack of support shall leave keyboard pulses available. Microphone samples shall be analyzed locally in memory and shall never be recorded, uploaded, transmitted or persisted.
+
+5.2 Calibration shall establish an ambient noise floor. Sensitivity, smoothing, thresholds, release hysteresis and cooldown shall allow distinct peaks to pulse without repeated firing from sustained noise. Disabling the microphone, leaving a run or superseding a pending permission request shall stop all associated tracks, including streams returned late.
+
+5.3 After a user gesture, the audio graph shall support independently configurable master, ambience and effects levels with conservative gain and spatial cues for direction. Add sonar, distant steps, creature breathing, electrical machinery, stress heartbeat and objective feedback.
+
+## 6. Maintainability and verification
+
+6.1 Use strict TypeScript, Vite, Three.js, React, Zustand, GLSL where useful, Web Audio, MediaDevices, Vitest, fast-check and Playwright. The game shall be playable without external model assets or runtime services.
+
+6.2 The engine shall use a bounded fixed-step simulation, reuse GPU buffers, and release frame callbacks, browser listeners, renderer and audio resources, and microphone tracks on their lifecycle boundaries. React shall receive discrete session changes and throttled UI telemetry.
+
+6.3 Tests shall cover sound bounds and monotonicity, expiry, occlusion, collision, keyboard flow and denied permission. When the relevant features exist, add properties for valid hearing range, deterministic creature decisions, unique collection and exit locking, plus browser tests for microphone denial after opt-in.
+
+6.4 Each milestone shall link test evidence, outstanding risks and follow-on work in the development log. Before release, record frame times on an ordinary desktop with adjustable graphics quality.

@@ -1,0 +1,58 @@
+# ECHO development log
+
+## 2026-11-26 · Codex · vertical slice
+
+Codex created the requirements, technical design and prioritized checklist, then used the vertical-slice scope to keep creature AI, full objectives and microphone capture out of production code. Shared steering and AGENTS.md describe the same rules. The three Kiro agent profiles and four native v1 hooks are configured. The hook JSON, a representative path matcher and all agent resource links were checked locally. No Kiro session ran for this milestone. Kiro config discovery, hook execution and agent behavior still need to be checked in a working client.
+
+The room and corridor share procedural geometry with collision and acoustic occlusion. The first browser run verified visibility and keyboard flow, but Chromium rejected the permission descriptor used by the test harness. The test now serves the page with microphone access blocked by Permissions Policy and verifies the browser reports denial and the game makes zero capture requests.
+
+### Verification
+
+| Command | Result |
+| --- | --- |
+| `npm run build` | Strict type-check and production build passed. Vite flagged the JS bundle at about 767 kB minified and 206 kB gzip. |
+| `npm test` | Eight tests passed. Sound bounds, radius monotonicity and expiry checked with fast-check. Tests also exercise wall collision, corridor navigation, blocked sound and timestep bounds. |
+| `npm run test:e2e` | Three headless Chromium tests passed. The first inspects rendered pixels before, during and after a pulse. The others verify keyboard controls, pause and restart, and play with microphone permission denied. |
+
+### Outstanding validation
+
+- Headless Chromium used software rendering. Desktop GPU frame timings, relative pointer-lock feel and a listening pass are still open.
+- The build reports a bundle-size warning. Measure startup on the eventual release environment before splitting the renderer from the title screen.
+- The microphone test verifies the keyboard path with access blocked. Calibration, permission requests and stream cleanup become testable when the optional microphone implementation lands.
+- The reserved source modules are empty until their spec tasks start. The project has an all-rights-reserved notice pending a distribution license decision.
+
+### Next milestone
+
+Task 6 adds an ordered sound-event contract and displacement-based footsteps. Task 7 adds deterministic creature hearing and waypoint navigation against that contract. Then add one machinery distraction and confirm players can use sound, cover and quiet movement to evade the creature before expanding the level. See the [collaboration plan](collaboration-plan.md) for the Codex/Kiro split.
+
+## 2026-11-26 · Codex · forest and scan palette
+
+Adapted the user's visual reference into cobalt structural returns, green foliage accents and a trail that shifts from warm to cool with pulse distance. Extended the corridor to a forest with a fork, reconnecting trails and a clearing. Forest points are deterministic, and spatial cells restrict pulse sampling. Keeping the ceiling indoors preserves the open canopy outside. An early browser run caught the doorway frame pinching the route at the wall, so the jambs now stay outside the corridor clearance.
+
+The production build, 10 Vitest tests and 4 Playwright tests passed on Windows. Unit tests cover both branches, clearing access, wall-side doorway clearance, the forest boundary and trunk occlusion. The browser test leaves and re-enters the building using keys and verifies blue, warm and green points in the rendered exterior scan. The existing bundle-size warning remains. Desktop GPU frame timings and a hardware playtest are still open. No Kiro session ran for this update.
+
+## 2026-11-26 · Codex · organic scan returns
+
+Replaced structured sample positions with seeded, area-weighted face and triangle sampling. A low-frequency density field produces clusters and gaps. Continuous wall faces are joined for sampling, while actual edges receive more points. Trunks and foliage use triangulated procedural surfaces. A small inset offsets box and floor returns from the depth geometry.
+
+The renderer caches the stable cloud, shares its vertex attributes between pulse slots and uploads only selected indices on emission. The shader varies each point's size, glow, color, arrival and fade. Range and surface incidence affect return strength, and direct-path blockers still screen hidden points. The authored level, input and sound-event routing required no changes.
+
+The production build, 13 Vitest tests and 4 Playwright tests passed. The sampler generated 235,840 points in about 393 ms in one local Node run before GPU setup. That timing does not cover hardware frame time or pulse cost. Chromium verified the reveal, full fade, keyboard flow and exterior colors. The existing bundle-size warning remains. No Kiro session ran for this update.
+
+Follow-up tuning on task 5.2 increased local density contrast and gave about one in ten points a larger sprite. The build, 13 unit tests and 4 browser tests passed.
+
+## 2026-11-27 · Codex · creature art prototypes
+
+Added three seeded red point-cloud silhouettes with fixed placements. The Brute appears in the facility, the Crawler on the forest trail and the Stalker near the clearing. The creatures use depth occlusion and idle sway with reduced-motion support. They are visible without pulses. Hearing thresholds, movement, collision and attacks remain deferred. The proposed sensitivity order from least to most sensitive is Brute, Crawler, Stalker.
+
+The production build, 16 Vitest tests and four Playwright tests passed. The unit suite checks each model's dimensions and seeded reproducibility. Browser tests check the Brute and Crawler before any pulse. The bundle-size warning remains. No Kiro session ran for this update.
+
+## 2026-11-27 · Codex · spider packs and new silhouettes
+
+Added two authored packs of four spiders and four new point-cloud designs covering the forest trail branches and clearing. The spiders have seeded poses and pack IDs for future coordination. The existing visuals-only behavior applies to every new creature.
+
+The production build, 22 Vitest tests and four Playwright tests passed. Unit tests verify all eight silhouettes and both pack placements. The browser capture shows the facility spiders alongside the Brute.
+
+## 2026-11-27 · Codex · walking encounters
+
+Added one-at-a-time encounters, four difficulty tiers, collision-aware pursuit and distance-driven walking animation. The build, 25 Vitest tests and four Playwright tests passed. Hearing and attack behavior are still separate.

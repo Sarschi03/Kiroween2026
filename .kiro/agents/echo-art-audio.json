@@ -1,0 +1,17 @@
+{
+  "name": "echo-art-audio",
+  "description": "ECHO point-cloud art, audio and interface",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://./AGENTS.md",
+    "file://./.kiro/specs/echoland/requirements.md",
+    "file://./.kiro/specs/echoland/design.md",
+    "file://./.kiro/specs/echoland/tasks.md",
+    "file://./docs/collaboration-plan.md"
+  ],
+  "prompt": "Implement the assigned ECHO rendering, audio or UI task. Preserve readable visual returns and keyboard controls, cite the current art palette and measure budget or test with suitable browser checks."
+}

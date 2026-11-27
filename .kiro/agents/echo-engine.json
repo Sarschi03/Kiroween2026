@@ -1,0 +1,17 @@
+{
+  "name": "echo-engine",
+  "description": "ECHO deterministic gameplay and navigation",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://./AGENTS.md",
+    "file://./.kiro/specs/echoland/requirements.md",
+    "file://./.kiro/specs/echoland/design.md",
+    "file://./.kiro/specs/echoland/tasks.md",
+    "file://./docs/collaboration-plan.md"
+  ],
+  "prompt": "Own the assigned engine, creature or world spec task. Respect Codex-owned event integration boundaries. Preserve deterministic input and update order, add invariant coverage and report test evidence."
+}

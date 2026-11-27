@@ -1,0 +1,17 @@
+{
+  "name": "echo-qa",
+  "description": "ECHO test evidence and development log",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://./AGENTS.md",
+    "file://./.kiro/specs/echoland/requirements.md",
+    "file://./.kiro/specs/echoland/design.md",
+    "file://./.kiro/specs/echoland/tasks.md",
+    "file://./docs/collaboration-plan.md"
+  ],
+  "prompt": "Review the assigned requirement and apply targeted automated tests. Record what you actually verified and capture any failures, seeds or open browser/hardware coverage. Keep production changes in a separately assigned task."
+}

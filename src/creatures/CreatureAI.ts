@@ -23,7 +23,6 @@ export type CreatureState = 'idle' | 'patrol' | 'investigate' | 'search' | 'chas
 const distanceBetween = (a: GroundPoint, b: GroundPoint) => Math.hypot(a.x - b.x, a.z - b.z)
 const soundMemory = 4
 const searchDuration = 5
-const patrolRadius = 1.8
 
 export function isTrainingArea(point: GroundPoint) {
   return point.x >= -5.3 && point.x <= 5.3 && point.z >= -1.3 && point.z <= 5.3
@@ -45,6 +44,9 @@ export class CreatureAI {
   state: CreatureState = 'idle'
   suspicion = 0
   private readonly random: () => number
+  private readonly anchor: GroundPoint
+  private readonly patrolStops: GroundPoint[]
+  private patrolQueue: GroundPoint[] = []
   private elapsed = 0
   private waitUntil = 0
   private lastHeard: GroundPoint | undefined
@@ -55,16 +57,22 @@ export class CreatureAI {
   private searchRemaining = 0
   private stuckFor = 0
 
-  constructor(placementIndex: number) {
+  constructor(placementIndex: number, runSeed = 0) {
     this.placementIndex = placementIndex
     const placement = monsterPlacements[placementIndex]!
-    this.pose = { index: placementIndex, x: placement.x, z: placement.z, yaw: placement.yaw, distance: 0, walking: false }
-    this.random = seededRandom(placement.seed)
+    const seed = Math.imul(placement.seed ^ runSeed, 0x9e3779b1)
+    this.random = seededRandom((seed ^ (seed >>> 16)) >>> 0)
+    this.patrolStops = [placement, ...(placement.patrol ?? [])]
+      .filter((point) => !isTrainingArea(point) && distanceBetween(point, spawn) > 9 && canWalk(point, point))
+      .map(({ x, z }) => ({ x, z }))
+    const start = runSeed === 0 ? placement : this.patrolStops[Math.floor(this.random() * this.patrolStops.length)] ?? placement
+    this.anchor = { x: start.x, z: start.z }
+    this.pose = { index: placementIndex, ...this.anchor, yaw: placement.yaw, distance: 0, walking: false }
     this.waitUntil = 8 + this.random() * 5
   }
 
   get home(): GroundPoint {
-    return monsterPlacements[this.placementIndex]!
+    return this.anchor
   }
 
   get profile() {
@@ -114,7 +122,7 @@ export class CreatureAI {
 
     if (this.state === 'patrol') {
       if (!this.route.length) {
-        this.route = this.localRoute(this.home, patrolRadius)
+        this.route = this.nextPatrolRoute()
         if (!this.route.length) this.rest(2)
       }
     } else if (this.state === 'investigate' || this.state === 'chase') {
@@ -185,6 +193,25 @@ export class CreatureAI {
 
   private pathTo(target: GroundPoint): GroundPoint[] {
     return canWalk(this.pose, target) ? [target] : smoothRoute(this.pose, routeTo(this.pose, target))
+  }
+
+  private nextPatrolRoute(): GroundPoint[] {
+    if (!this.patrolQueue.length) {
+      this.patrolQueue = [...this.patrolStops]
+      for (let i = this.patrolQueue.length - 1; i > 0; i--) {
+        const j = Math.floor(this.random() * (i + 1))
+        const temporary = this.patrolQueue[i]!
+        this.patrolQueue[i] = this.patrolQueue[j]!
+        this.patrolQueue[j] = temporary
+      }
+    }
+    while (this.patrolQueue.length) {
+      const stop = this.patrolQueue.shift()!
+      if (distanceBetween(this.pose, stop) < 1.5) continue
+      const route = this.pathTo(stop)
+      if (route.length && route.every((point) => !isTrainingArea(point) && distanceBetween(point, spawn) >= 8)) return route
+    }
+    return []
   }
 
   private localRoute(center: GroundPoint, radius: number): GroundPoint[] {

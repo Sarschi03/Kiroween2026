@@ -29,7 +29,7 @@ describe('sound-driven encounters', () => {
       for (const creature of director.creatures) {
         expect(creature.responding).toBe(false)
         expect(isTrainingArea(creature.pose)).toBe(false)
-        expect(Math.hypot(creature.pose.x - creature.home.x, creature.pose.z - creature.home.z)).toBeLessThan(2)
+        expect(Math.hypot(creature.pose.x - creature.home.x, creature.pose.z - creature.home.z)).toBeLessThan(10)
       }
     }
     expect(director.awareness).toBe('Undetected')
@@ -46,7 +46,7 @@ describe('sound-driven encounters', () => {
     expect(creature.state).toBe('search')
     advance(creature, 25)
     expect(['idle', 'patrol']).toContain(creature.state)
-    expect(Math.hypot(creature.pose.x - creature.home.x, creature.pose.z - creature.home.z)).toBeLessThan(2)
+    expect(Math.hypot(creature.pose.x - creature.home.x, creature.pose.z - creature.home.z)).toBeLessThan(10)
   })
 
   it('follows the remembered sound and makes identical decisions when the silent player goes elsewhere', () => {
@@ -120,5 +120,38 @@ describe('sound-driven encounters', () => {
     expect(route.length).toBeGreaterThan(1)
     expect(route.at(-1)).toEqual(to)
     expect(route.every((position, i) => canWalk(route[i - 1] ?? from, position))).toBe(true)
+  })
+  it('walks between distinct posts without teleporting or entering the training room', () => {
+    const creature = new CreatureAI(0, 1532)
+    const start = { ...creature.pose }
+    let previous = { ...creature.pose }
+    let farthest = 0
+    for (let frame = 0; frame < 60 * 120; frame++) {
+      creature.update(1 / 60)
+      const distance = Math.hypot(creature.pose.x - previous.x, creature.pose.z - previous.z)
+      expect(distance).toBeLessThanOrEqual(creature.profile.speed / 60 + 0.0001)
+      expect(canWalk(previous, creature.pose)).toBe(true)
+      expect(isTrainingArea(creature.pose)).toBe(false)
+      farthest = Math.max(farthest, Math.hypot(creature.pose.x - start.x, creature.pose.z - start.z))
+      previous = { ...creature.pose }
+    }
+    expect(farthest).toBeGreaterThan(3)
+  })
+
+  it('varies the starting post between runs and reproduces the same seeded run', () => {
+    const startingPosts = new Set<string>()
+    for (let seed = 1; seed <= 20; seed++) {
+      const creature = new CreatureAI(0, seed)
+      startingPosts.add(creature.pose.x + ',' + creature.pose.z)
+      expect(canWalk(creature.pose, creature.pose)).toBe(true)
+    }
+    expect(startingPosts.size).toBeGreaterThan(1)
+    const a = new CreatureAI(0, 3521)
+    const b = new CreatureAI(0, 3521)
+    for (let frame = 0; frame < 60 * 45; frame++) {
+      a.update(1 / 60)
+      b.update(1 / 60)
+      expect(a.pose).toEqual(b.pose)
+    }
   })
 })

@@ -86,3 +86,6 @@ Added low-frequency awareness and noise feedback to the HUD. The intensity meter
 The existing pending local work on the expanded map, microphone and audio remains integrated. The browser scenarios are updated for the calm opening and explicit sound-driven encounters.
 
 Final verification passed the strict production build, all 56 Vitest tests and all nine Playwright scenarios. The browser exercised the quiet opening, opening the sound-operated drawbridge, investigation, repeated-signal pursuit and loss of pursuit after silence. The forest round trip and pointer-lock fallback scenarios now pass. The published build also includes the previously pending map, microphone, ambient audio and menu integration required by the current runtime.
+
+## 2026-12-03 — Roaming patrol posts (Codex)
+Hunters now visit shuffled authored posts across their territories, rest between trips and select a seeded starting post per run. Routes preserve the safe opening and use existing collision-aware navigation. Same seed and inputs remain replayable. Verified 58 unit/property tests, production build and all 9 Playwright scenarios. Kiro hooks were not executed in this session.

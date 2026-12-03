@@ -58,3 +58,5 @@
   - _Requirements: 5.1, 5.2, 6.3_
 - [ ] 13. [P3] Kiro QA with Codex performance support â€” Verify resource cleanup, graphics presets and desktop performance.
   - _Requirements: 6.2, 6.4_
+
+- [x] 8.2. [P1] Codex — Add seeded roaming patrol posts and varied run starting positions. Requirements 3.8. Verified continuous collision-safe movement and replay determinism.

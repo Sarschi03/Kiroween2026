@@ -65,3 +65,5 @@ Creature decisions use simulation time and seeded random choices. Grid routes us
 | Browser gesture or permission limits | Enable keyboard path by default, handle WebGL startup failure and create audio only after a gesture | Playwright plus a desktop pointer-lock and audio pass |
 | Resource leaks across repeated runs | Centralize ownership and pair each subscription, stream and renderer with teardown | Record repeated restart and leave behavior in a lifecycle test and browser profiler |
 | AI work overlaps | Assign one writer per module, merge contracts before parallel feature work, cross-review scoped branches | Link branch and test evidence by task ID |
+
+Patrol routes use authored territory posts, shuffled without replacement by each creature's seeded random generator. A fresh cryptographic run seed varies initial posts. The deterministic constructor default remains available for replay tests. Navigation rejects routes through the training area.

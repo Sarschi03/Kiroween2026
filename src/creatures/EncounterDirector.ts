@@ -3,7 +3,11 @@ import { activeMonsterIndices } from '../world/Monsters'
 import { CreatureAI } from './CreatureAI'
 
 export class EncounterDirector {
-  readonly creatures = activeMonsterIndices.map((index) => new CreatureAI(index))
+  readonly creatures: CreatureAI[]
+
+  constructor(runSeed = 0) {
+    this.creatures = activeMonsterIndices.map((index) => new CreatureAI(index, runSeed))
+  }
   private responder: CreatureAI | undefined
   private releaseAt = -Infinity
   private time = 0

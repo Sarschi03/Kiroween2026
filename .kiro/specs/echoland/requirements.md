@@ -73,3 +73,5 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 6.3 Tests shall cover sound bounds and monotonicity, expiry, occlusion, collision, keyboard flow and denied permission. When the relevant features exist, add properties for valid hearing range, deterministic creature decisions, unique collection and exit locking, plus browser tests for microphone denial after opt-in.
 
 6.4 Each milestone shall link test evidence, outstanding risks and follow-on work in the development log. Before release, record frame times on an ordinary desktop with adjustable graphics quality.
+
+3.8 Hunters shall travel between shuffled, walkable patrol posts within authored territories, rest between trips and vary initial posts between runs. A supplied run seed shall reproduce the same starting positions and patrol decisions. Patrol routes shall avoid the training area.

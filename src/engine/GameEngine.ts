@@ -28,7 +28,7 @@ const MIC_PULSE_COOLDOWN = 0.15
 
 export class GameEngine {
   /** One local investigation is allowed at a time. */
-  private readonly encounters = new EncounterDirector()
+  private readonly encounters = new EncounterDirector(crypto.getRandomValues(new Uint32Array(1))[0]!)
   private readonly audio = new AudioEngine()
   private readonly mic: Microphone
   private readonly player: PlayerController

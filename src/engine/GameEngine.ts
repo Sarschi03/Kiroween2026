@@ -22,6 +22,8 @@ import { walls } from '../world/Level'
 
 import { invalidateNavigation } from '../creatures/Navigation'
 import { MovingObjects } from '../world/MovingObjects'
+import { DeliveryObjective, logoDestination, logoPickup } from '../world/DeliveryObjective'
+import { DeliveryCloud } from '../rendering/DeliveryCloud'
 
 /** Independent cooldown for microphone pulses (much shorter than manual). */
 const MIC_PULSE_COOLDOWN = 0.15
@@ -30,6 +32,8 @@ export class GameEngine {
   /** One local investigation is allowed at a time. */
   private readonly encounters = new EncounterDirector(crypto.getRandomValues(new Uint32Array(1))[0]!)
   private readonly audio = new AudioEngine()
+  private readonly delivery = new DeliveryObjective()
+  private readonly cargo = new DeliveryCloud()
   private readonly mic: Microphone
   private readonly player: PlayerController
   private readonly rendering: EchoRenderer
@@ -91,12 +95,15 @@ export class GameEngine {
 
     this.movingObjects = new MovingObjects((event) => this.publishEvent(event, false))
     this.rendering.addWorldObject(this.movingObjects.group)
+    this.rendering.addWorldObject(this.cargo.group)
 
     this.loop = new GameLoop((dt) => {
       this.clock += dt
       this.movingObjects.setListenerPosition(this.player.camera.position)
       this.movingObjects.update(dt, 0)
       this.player.update(dt)
+      const signal = this.delivery.update(this.player.camera.position, this.clock)
+      if (signal) this.publishEvent(signal, true)
       this.updatePlayerMovementEmitter()
       this.updateMachineryEmitters()
 
@@ -136,6 +143,18 @@ export class GameEngine {
         const session = useSession.getState()
         const noise = Math.max(0, this.lastNoise * (1 - (this.clock - this.lastNoiseAt) / 1.6))
         session.setAwareness(this.encounters.awareness, noise)
+        const target = this.delivery.status === 'waiting' ? logoPickup : logoDestination
+        const dx = target.x - playerPos.x
+        const dz = target.z - playerPos.z
+        const distance = Math.hypot(dx, dz)
+        const relative = Math.atan2(dx, -dz) + this.player.heading
+        const angle = Math.atan2(Math.sin(relative), Math.cos(relative))
+        const direction = Math.abs(angle) < 0.45 ? 'ahead' : Math.abs(angle) > 2.5 ? 'behind' : angle > 0 ? 'right' : 'left'
+        const mission = this.delivery.status === 'waiting'
+          ? `Find the Kiro logo · ${Math.ceil(distance)} m ${direction} · E to pick up`
+          : distance <= 1.8 ? 'Extraction dock · E to deliver Kiro'
+            : `Carry Kiro to the forest clearing · ${Math.ceil(distance)} m ${direction} · Signal in ${Math.max(0, Math.ceil(this.delivery.nextSignal - this.clock))}s`
+        session.setMission(mission)
         this.nextTelemetry = this.clock + 0.15
       }
       const area = areaAt(playerPos)
@@ -143,6 +162,7 @@ export class GameEngine {
       if (area !== session.area) session.setArea(area)
     }, () => {
       this.rendering.update(this.clock, useSession.getState().reducedMotion, this.poses)
+      this.cargo.update(this.player.camera, this.delivery.status, this.clock, this.delivery.nextSignal)
       this.rendering.draw()
     })
 
@@ -208,6 +228,20 @@ export class GameEngine {
 
   private interact() {
     if (this.clock - this.lastInteraction < 0.6) return
+    if (this.delivery.interact(this.player.camera.position, this.clock)) {
+      this.lastInteraction = this.clock
+      this.audio.sonar(0.35)
+      if (this.delivery.status === 'delivered') {
+        // Freeze the completed run and release every live input/audio source.
+        this.loop.stop()
+        this.player.pause()
+        this.audio.silence()
+        this.mic.disable()
+        useSession.getState().setSettings({ micEnabled: false })
+        useSession.getState().setMode('victory')
+      }
+      return
+    }
     const origin = accessibleControlPanel(this.player.camera.position)
     if (!origin) return
     this.lastInteraction = this.clock
@@ -230,6 +264,7 @@ export class GameEngine {
     this.movingObjects.hear(event)
     this.movingObjects.emit(event)
     this.rendering.emit(event, this.poses)
+    this.cargo.onPulse(event, this.delivery.status)
     this.encounters.hear(event)
     if (event.source !== 'machinery') {
       this.lastNoise = event.intensity
@@ -245,6 +280,8 @@ export class GameEngine {
     this.player.dispose()
     this.rendering.removeWorldObject(this.movingObjects.group)
     this.movingObjects.dispose()
+    this.rendering.removeWorldObject(this.cargo.group)
+    this.cargo.dispose()
     this.rendering.dispose()
     this.audio.dispose()
     this.mic.disable()

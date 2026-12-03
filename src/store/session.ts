@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { areaAt } from '../world/Forest'
 
-type Mode = 'title' | 'playing' | 'paused'
+type Mode = 'title' | 'playing' | 'paused' | 'victory'
 type Settings = {
   sensitivity: number
   volume: number
@@ -14,6 +14,8 @@ type Session = Settings & {
   setArea: (area: ReturnType<typeof areaAt>) => void
   awareness: 'Undetected' | 'Sound investigated' | 'Pursuit' | 'Searching'
   noise: number
+  mission: string
+  setMission: (mission: string) => void
   setAwareness: (awareness: Session['awareness'], noise: number) => void
   pulseCount: number
   micError: 'denied' | 'unsupported' | undefined
@@ -30,6 +32,8 @@ export const useSession = create<Session>((set) => ({
   setArea: (area) => set({ area }),
   awareness: 'Undetected',
   noise: 0,
+  mission: 'Find the Kiro logo · Send a pulse · E to pick up',
+  setMission: (mission) => set({ mission }),
   setAwareness: (awareness, noise) => set({ awareness, noise }),
   pulseCount: 0,
   sensitivity: 1,
@@ -39,7 +43,7 @@ export const useSession = create<Session>((set) => ({
   micError: undefined,
   setMode: (mode) => set({ mode }),
   recordPulse: () => set((state) => ({ pulseCount: state.pulseCount + 1 })),
-  clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0 }),
+  clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0, mission: 'Find the Kiro logo · Send a pulse · E to pick up' }),
   setSettings: (settings) => set(settings),
   setMicError: (reason) => set({ micError: reason, micEnabled: false }),
 }))

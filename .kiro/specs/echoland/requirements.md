@@ -46,6 +46,8 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 
 3.7 Hearing range shall be bounded by the event radius, species sensitivity and occlusion. Quieter voices and crouching shall carry less far than loud signals. Routine machinery may distract a resting hunter, but shall not renew an existing pursuit. The HUD shall show decaying player noise and discrete encounter awareness.
 
+3.8 Hunters shall travel between shuffled, walkable patrol posts within authored territories, rest between trips and vary initial posts between runs. A supplied run seed shall reproduce the same starting positions and patrol decisions. Patrol routes shall avoid the training area.
+
 ## 4. Restore emergency power and escape · later
 
 4.1 The handcrafted facility shall include a training area, narrow corridors, research rooms, machinery rooms and hiding areas. Target first completion time is five to ten minutes, measured in desktop playtests.
@@ -74,4 +76,12 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 
 6.4 Each milestone shall link test evidence, outstanding risks and follow-on work in the development log. Before release, record frame times on an ordinary desktop with adjustable graphics quality.
 
-3.8 Hunters shall travel between shuffled, walkable patrol posts within authored territories, rest between trips and vary initial posts between runs. A supplied run seed shall reproduce the same starting positions and patrol decisions. Patrol routes shall avoid the training area.
+
+
+## 7. Carry the Kiro signal � delivery milestone
+
+7.1 A new run shall place a seeded point-cloud rendering of the Kiro ghost in the training room. Sound shall reveal it, and E within 1.8 m and unobstructed line of sight shall pick it up.
+
+7.2 While carried, the logo shall follow the player's view. The HUD shall identify the assigned forest extraction dock, approximate range and relative direction. Interacting with the dock before pickup or from outside reach shall not complete the objective. Delivery shall complete exactly once and show a restartable victory screen.
+
+7.3 The carried logo shall emit a normalized cargo SoundEvent at the carrier's current world position after five simulation seconds and every 6.5 seconds thereafter. Rendering, sonar feedback and creature hearing shall receive the same event. Hearing shall retain existing range, occlusion and single-responder rules. Pausing shall freeze the cadence. Delivery and restart shall retire the old signal schedule.

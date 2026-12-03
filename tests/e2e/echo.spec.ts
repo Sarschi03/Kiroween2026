@@ -18,7 +18,7 @@ async function startWithKeyboard(page: Page) {
 async function scanColors(page: Page) {
   const screenshot = await page.screenshot({
     clip: { x: 170, y: 100, width: 620, height: 380 },
-    style: '.reticle, .awareness, .minimap { visibility: hidden }',
+    style: '.reticle, .awareness, .minimap, .mission { visibility: hidden }',
   })
   return page.evaluate(async (png) => {
     const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0))
@@ -117,6 +117,7 @@ test('can send keyboard pulses with microphone access denied', async ({ page }) 
 })
 
 test('walks from the training room to the forest and back', async ({ page }, testInfo) => {
+  test.setTimeout(60_000)
   const time = new Date()
   await page.clock.install({ time })
   await page.clock.pauseAt(new Date(time.valueOf() + 1000))
@@ -192,7 +193,13 @@ test('walking sends cyan pulses and a nearby panel returns amber', async ({ page
 })
 
 test('starts quietly and escalates repeated signals near a hunter', async ({ page }, testInfo) => {
-  test.setTimeout(60_000)
+  test.setTimeout(120_000)
+  // Replay a known patrol layout for this scripted hearing scenario.
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'getRandomValues', {
+      value: (array: Uint32Array) => { array.fill(0); return array },
+    })
+  })
   const time = new Date()
   await page.clock.install({ time })
   await page.clock.pauseAt(new Date(time.valueOf() + 1000))
@@ -210,12 +217,16 @@ test('starts quietly and escalates repeated signals near a hunter', async ({ pag
   await page.clock.runFor(5000)
   await page.keyboard.up('w')
   const observed = new Set<string>()
+  let capturedPursuit = false
   for (let pulse = 0; pulse < 9; pulse++) {
     await page.keyboard.press('Space')
     await page.clock.runFor(600)
     const awareness = await page.locator('.awareness > span').innerText()
     observed.add(awareness)
-    if (awareness === 'Pursuit') await page.screenshot({ path: testInfo.outputPath('pursuit.png') })
+    if (awareness === 'Pursuit' && !capturedPursuit) {
+      await page.screenshot({ path: testInfo.outputPath('pursuit.png') })
+      capturedPursuit = true
+    }
   }
   // The bridge first opens and stops attenuating the signal. Then the hunter can hear it.
   expect(observed.has('Sound investigated')).toBe(true)

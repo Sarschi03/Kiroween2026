@@ -7,6 +7,7 @@ export function HUD() {
   const micEnabled = useSession((state) => state.micEnabled)
   const awareness = useSession((state) => state.awareness)
   const noise = useSession((state) => state.noise)
+  const mission = useSession((state) => state.mission)
   return (
     <div className="hud">
       <div className="reticle" aria-hidden="true" />
@@ -18,6 +19,11 @@ export function HUD() {
         {micEnabled && <span className="mic-active">🎤 Voice on — speak to pulse</span>}
       </div>
       <div className="location" aria-live="polite">{area}</div>
+      <div className="mission" aria-label="Delivery objective">
+        <strong>KIRO / RECOVERY</strong>
+        <p>{mission}</p>
+        <small>The logo broadcasts while carried. Each signal can draw a hunter.</small>
+      </div>
       <div className="readout" role="status">
         {pulseCount === 0 ? 'Send a pulse to find the corridor.' : `Pulses sent · ${pulseCount}`}
       </div>

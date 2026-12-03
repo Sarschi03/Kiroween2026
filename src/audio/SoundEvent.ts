@@ -1,6 +1,6 @@
 import type { Point } from '../world/Level'
 
-export type SoundSource = 'manual' | 'microphone' | 'footstep' | 'sprint' | 'crouch' | 'door' | 'machinery'
+export type SoundSource = 'manual' | 'microphone' | 'footstep' | 'sprint' | 'crouch' | 'door' | 'machinery' | 'cargo'
 export type SoundEvent = Readonly<{
   position: Point
   intensity: number

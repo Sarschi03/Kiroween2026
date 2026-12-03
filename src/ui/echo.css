@@ -117,3 +117,8 @@ kbd { color: var(--signal); font: inherit; }
 .awareness label { display: flex; gap: .7rem; align-items: center; }
 .awareness meter { width: 7rem; height: .6rem; accent-color: var(--echo); }
 .awareness small { color: var(--muted); line-height: 1.4; }
+.mission { position: absolute; top: 5.2rem; right: 2rem; width: min(23rem, 42vw); text-align: right; color: #d5f5f6; font-size: .78rem; line-height: 1.6; }
+.mission strong { color: #ffba49; font-size: .65rem; letter-spacing: .18em; }
+.mission p { margin: .4rem 0; }
+.mission small { color: #a7b6ba; font-size: .65rem; }
+@media (max-width: 700px) { .mission { top: 7rem; right: 1rem; width: 43vw; font-size: .67rem; } .mission small { display: none; } }

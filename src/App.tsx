@@ -51,6 +51,19 @@ export default function App() {
       <canvas className="view" ref={canvas} tabIndex={mode === 'playing' ? 0 : -1} aria-label="HEARD facility viewport" />
       {mode === 'title' && <MainMenu play={start} />}
       {mode === 'playing' && <HUD />}
+      {mode === 'victory' && (
+        <main className="overlay pause" aria-labelledby="victory-title">
+          <div className="pause-content">
+            <p>RECOVERY COMPLETE</p>
+            <h1 id="victory-title">Kiro delivered</h1>
+            <p>You carried the signal to the forest extraction dock.</p>
+            <div className="pause-actions">
+              <button className="primary" autoFocus onClick={start}>New run</button>
+              <button onClick={leave}>Main menu</button>
+            </div>
+          </div>
+        </main>
+      )}
       {mode === 'paused' && (
         <main className="overlay pause" aria-labelledby="pause-title">
           <div className="pause-content">

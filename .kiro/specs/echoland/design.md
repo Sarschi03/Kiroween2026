@@ -67,3 +67,11 @@ Creature decisions use simulation time and seeded random choices. Grid routes us
 | AI work overlaps | Assign one writer per module, merge contracts before parallel feature work, cross-review scoped branches | Link branch and test evidence by task ID |
 
 Patrol routes use authored territory posts, shuffled without replacement by each creature's seeded random generator. A fresh cryptographic run seed varies initial posts. The deterministic constructor default remains available for replay tests. Navigation rejects routes through the training area.
+
+## Kiro signal delivery
+
+`DeliveryObjective` owns waiting, carrying and delivered states with reach and segment-occlusion checks. It emits the existing SoundEvent shape with the additional cargo source discriminator, intensity 0.8 and normalized radius 11.4 m. Engine publication routes this event through the same rendering and hearing consumers as manual sounds. No separate sound model or omniscient targeting is introduced. Signals use simulation time and schedule from the current update to prevent catch-up bursts.
+
+`DeliveryCloud` samples 2,200 stable points over a thin extrusion of the official Kiro ghost outline with eye holes. The source is https://kiro.dev/icon.svg, adapted to remove the icon background and retain the ghost paths. The original logo belongs to Kiro/AWS. The logo uses purple point sprites, scan-triggered visibility before pickup and a dim carried silhouette. A seeded amber ground ring marks the extraction dock at (33, -10). Scene depth continues to occlude the points. Both buffers and shader materials are disposed with the engine.
+
+Telemetry updates mission text at the existing throttled rate. Delivery freezes the simulation, releases pointer lock and microphone, silences ambience and opens the victory overlay. The power-cell escape objective remains future work. Cargo risk uses current investigation behavior, with no additional combat or capture mechanics in this milestone.

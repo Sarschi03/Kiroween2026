@@ -9,18 +9,19 @@ export class EncounterDirector {
     this.creatures = activeMonsterIndices.map((index) => new CreatureAI(index, runSeed))
   }
   private responder: CreatureAI | undefined
+  private playerSignal = false
   private releaseAt = -Infinity
   private time = 0
 
   get awareness(): 'Undetected' | 'Sound investigated' | 'Pursuit' | 'Searching' {
-    if (!this.responder?.responding) return 'Undetected'
+    if (!this.responder?.responding || !this.playerSignal) return 'Undetected'
     if (this.responder.state === 'chase') return 'Pursuit'
     return this.responder.state === 'search' ? 'Searching' : 'Sound investigated'
   }
 
   hear(event: SoundEvent) {
     if (this.responder?.responding) {
-      this.responder.hear(event)
+      if (this.responder.hear(event) && event.source !== 'machinery') this.playerSignal = true
       return
     }
     if (this.time < this.releaseAt) return
@@ -33,7 +34,10 @@ export class EncounterDirector {
         score = audible
       }
     }
-    if (best?.hear(event)) this.responder = best
+    if (best?.hear(event)) {
+      this.responder = best
+      this.playerSignal = event.source !== 'machinery'
+    }
   }
 
   update(dt: number) {
@@ -41,6 +45,7 @@ export class EncounterDirector {
     for (const creature of this.creatures) creature.update(dt)
     if (this.responder && !this.responder.responding) {
       this.responder = undefined
+      this.playerSignal = false
       this.releaseAt = this.time + 3
     }
   }

@@ -3,27 +3,51 @@ uniform float clock;
 uniform float pixelRatio;
 uniform float stride;
 uniform float walking;
+uniform float motion;
 varying vec3 signature;
 
 void main() {
-  float phase = dot(modelMatrix[3].xz, vec2(0.37, 0.73));
-  float sway = sin((clock * 1.43) + phase) - sin(phase);
+  float gait = stride * 10.5;
+  float moving = walking * motion;
+  float torso = smoothstep(0.40, 1.80, position.y);
+  float head = smoothstep(1.60, 2.80, position.y);
+
+  // Blend across the centre so neighbouring surface points stay connected.
+  // Alternating motion grows only toward the limbs, away from the spine.
+  float side = 2.0 * smoothstep(-0.22, 0.22, position.x) - 1.0;
+  float outerLimb = smoothstep(0.14, 0.48, abs(position.x));
+  float leg = (1.0 - smoothstep(0.04, 0.82, position.y)) * outerLimb;
+  float arm = smoothstep(0.28, 0.62, abs(position.x))
+    * smoothstep(0.55, 1.05, position.y);
+  float stepCycle = gait + position.z * 2.0;
+  float stepSwing = side * sin(stepCycle);
+  float footLift = max(0.0, side * cos(stepCycle));
+  float impact = pow(max(0.0, sin(gait * 0.5 + 0.45)), 6.0);
+
   vec3 pose = position;
-  pose.x += sway * min(0.025, position.y * 0.011);
-  pose.z += sway * smoothstep(0.0, 1.7, position.y) * (0.014 + position.z * 0.012);
-  float leg = 1.0 - smoothstep(0.07, 0.70, position.y);
-  float phaseOffset = position.x < 0.0 ? 0.0 : 3.14159;
-  float stepCycle = stride * 8.5 + phaseOffset + position.z * 2.3;
-  pose.z += walking * leg * 0.115 * sin(stepCycle);
-  pose.y += walking * leg * 0.075 * max(0.0, cos(stepCycle));
+  pose.z += moving * leg * 0.15 * stepSwing;
+  pose.y += moving * leg * 0.09 * footLift;
+  pose.z -= moving * arm * 0.10 * side * sin(gait + 0.7);
+
+  // The chest, shoulders and head share one continuous transform.
+  float lean = moving * (0.035 + 0.025 * impact);
+  float twist = moving * 0.045 * sin(gait * 0.5);
+  float twistWeight = smoothstep(0.35, 1.45, position.y);
+  float angle = twist * twistWeight;
+  mat2 turn = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+  pose.xz = turn * pose.xz;
+  pose.z += lean * position.y;
+  pose.y -= moving * torso * 0.035 * impact;
+  pose.x += motion * torso * 0.012 * sin(clock * 0.71);
+  pose.y += motion * (torso + head * 0.25) * 0.008 * sin(clock * 1.2);
+
   vec4 viewPosition = modelViewMatrix * vec4(pose, 1.0);
   gl_Position = projectionMatrix * viewPosition;
 
-  float distanceToCamera = length(viewPosition.xyz);
-  float size = 0.56 + 1.12 * pow(grain.x, 4.0);
-  gl_PointSize = pixelRatio * clamp(size * 14.0 / max(1.2, -viewPosition.z), 1.25, 7.0);
-
-  float falloff = (1.0 - smoothstep(7.0, 16.0, distanceToCamera))
-    * smoothstep(0.22, 0.65, distanceToCamera);
+  float dist = length(viewPosition.xyz);
+  float size = 0.56 + 1.3 * pow(grain.x, 3.5);
+  gl_PointSize = pixelRatio * clamp(size * 15.0 / max(1.0, -viewPosition.z), 1.5, 8.5);
+  float falloff = (1.0 - smoothstep(6.0, 18.0, dist))
+    * smoothstep(0.18, 0.60, dist);
   signature = vec3(grain.x, grain.y, falloff);
 }

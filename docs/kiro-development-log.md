@@ -64,3 +64,13 @@ Kiro ran under Claude Sonnet 4.5 and implemented displacement-based footsteps an
 The GPU evaluates a spherical crest and fading trail, combines overlapping returns with bounded blending and retains a few dim points longer. The scan pool gives manual pulses priority under load. Per-cell blocker filtering reduces repeated intersection work for frequent footsteps. Headless Chromium was used after T3 preview snapshots timed out twice. The existing bundle-size warning remains. Hardware GPU frame times remain unmeasured.
 
 Final verification passed the production build, 45 Vitest tests and five Playwright tests. A 45-frame manual-wave sample at 960 × 540 reported 16.7 ms median and 16.7 ms p95 in headless Chromium. The browser captures showed cyan surfaces, amber panel returns and red creatures against black.
+
+## 2026-12-03 · Codex · connected monster deformation
+
+The monster shader classified every vertex by the sign of its local X coordinate. Opposing arm stretch and shoulder motion were applied to the chest and head on either side of that discontinuity. This opened a visible vertical seam through the body, even when idle.
+
+Replaced the discontinuous side classification with a smooth blend and limited alternating motion to the outer limbs. The torso and head now share continuous lean, twist and breathing. Removed the world-position-dependent animation phase so walking across the level does not change the idle cycle.
+
+A WebGL transform-feedback regression test runs the actual vertex shader through 320 gait, idle and motion states. Paired points on either side of the centre remain within 1 mm. Gameplay captures show the Wraith's connected chest and head during approach. The strict production build and all 55 unit tests passed. The existing bundle-size warning remains.
+
+The complete browser run passed 7 of 10 tests, including both new movement checks. Three existing scenarios failed in the current working tree: the scripted forest route did not reach its expected area label, a rear reveal pixel check did not find its expected monster, and a generic canvas locator matched both the viewport and minimap. Those scenarios need separate follow-up. The movement fix is limited to the vertex shader and regression tests.

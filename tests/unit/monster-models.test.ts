@@ -36,18 +36,23 @@ describe('monster point clouds', () => {
   })
 })
 
-it('places spiders in compact packs across more than one area', () => {
+it('keeps one spider pack in the forest and lone hunters inside the facility', () => {
   const spiders = monsterPlacements.filter(({ kind }) => kind === 'spider')
-  const packs = new Set(spiders.map(({ pack }) => pack))
-  expect(packs.size).toBe(2)
-  for (const pack of packs) {
-    expect(pack).toBeTruthy()
-    const members = spiders.filter((spider) => spider.pack === pack)
-    expect(members).toHaveLength(4)
-    const leader = members[0]!
-    for (const member of members) {
-      expect(Math.hypot(member.x - leader.x, member.z - leader.z)).toBeLessThan(2.2)
-      expect(walls.some(({ min, max }) => member.x >= min.x && member.x <= max.x && member.z >= min.z && member.z <= max.z)).toBe(false)
-    }
+  const packs = new Set(spiders.map(({ pack }) => pack).filter(Boolean))
+  expect(packs.size).toBe(1)
+  const members = spiders.filter((spider) => spider.pack === 'north-trail')
+  expect(members).toHaveLength(4)
+  const leader = members[0]!
+  for (const member of members) {
+    expect(Math.hypot(member.x - leader.x, member.z - leader.z)).toBeLessThan(2.2)
+    expect(walls.some(({ min, max }) => member.x >= min.x && member.x <= max.x && member.z >= min.z && member.z <= max.z)).toBe(false)
+  }
+
+  // Interior hunters spawn in walkable space, clear of wall blocks.
+  for (const index of [0, 1, 2, 3, 4, 5]) {
+    const placement = monsterPlacements[index]!
+    expect(walls.some(({ min, max }) =>
+      placement.x > min.x && placement.x < max.x && placement.z > min.z && placement.z < max.z,
+    )).toBe(false)
   }
 })

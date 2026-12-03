@@ -6,7 +6,9 @@ Sound is your only light. Silence is your only protection.
 
 ECHO is a first-person browser horror game for Kiroween 2026. The playable slice starts in a dark test room. Send a pulse, follow the corridor around the right bend and walk outside into the forest. The trail forks and rejoins at a clearing. You can return through the same opening.
 
-One red point-cloud monster follows you at a time. The Brute and Shellback are easy. The Crawler, spiders and Wraith are medium. The Maw and Hopper are hard. The Stalker is very hard. Each difficulty changes walking speed and how close the creature follows. Spider packs supply individual encounters.
+The opening room is quiet. Monsters rest and patrol their own territories in the laboratories, machinery hall and forest. A nearby hunter investigates an audible pulse, footstep or voice. Repeated loud signals raise suspicion into pursuit. Stay quiet and move away from the last place you made noise to let the hunter search and return home. The HUD shows your noise and whether a sound is being investigated.
+
+Only one hunter responds to noise at a time. Other creatures continue their local patrols. Brutes and Shellbacks are slower and less sensitive, while Stalkers hear farther and move faster. Machinery can distract a resting hunter. Red silhouettes appear only when reached by a pulse and visible around cover.
 
 ## Run locally
 
@@ -17,12 +19,12 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite and choose **Enter the facility**. Walking produces short cyan pulses. Space sends a brighter spherical wave and nearby equipment produces localized repeating scans. The control panel reflects in amber and the active creature appears in red.
+Open the address printed by Vite and choose **Enter**. Walking produces short cyan pulses. Space sends a brighter spherical wave and nearby equipment produces localized repeating scans. The control panel reflects in amber and the active creature appears in red.
 
 | Input | Action |
 | --- | --- |
 | W A S D | Move |
-| Arrow keys or click the viewport and use the mouse | Look |
+| Move the mouse or use the arrow keys | Look |
 | Space | Send a sonar pulse |
 | E | Activate the amber control panel when nearby |
 | Shift | Sprint |
@@ -42,4 +44,4 @@ npm run test:e2e
 
 ## Development
 
-Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The next milestone connects deterministic creature hearing to the sound events and adds diversion behavior.
+Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The next milestone adds power-cell objectives, the emergency exit and a complete capture/escape loop.

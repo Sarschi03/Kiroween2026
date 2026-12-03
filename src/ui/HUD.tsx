@@ -1,22 +1,32 @@
 import { useSession } from '../store/session'
+import { Minimap } from './Minimap'
 
 export function HUD() {
   const pulseCount = useSession((state) => state.pulseCount)
   const area = useSession((state) => state.area)
+  const micEnabled = useSession((state) => state.micEnabled)
+  const awareness = useSession((state) => state.awareness)
+  const noise = useSession((state) => state.noise)
   return (
     <div className="hud">
       <div className="reticle" aria-hidden="true" />
       <div className="hud-controls">
         <span><kbd>WASD</kbd> Move</span>
-        <span><kbd>↔ ↑ ↓</kbd> Look or click for mouse</span>
-        <span><kbd>Space</kbd> Pulse</span>
-        <span><kbd>E</kbd> Use panel</span>
+        <span><kbd>Mouse</kbd> Look</span>
+        <span><kbd>Space</kbd> Pulse</span><span><kbd>C</kbd> Move quietly</span>
         <span><kbd>Esc</kbd> Pause</span>
+        {micEnabled && <span className="mic-active">🎤 Voice on — speak to pulse</span>}
       </div>
       <div className="location" aria-live="polite">{area}</div>
       <div className="readout" role="status">
         {pulseCount === 0 ? 'Send a pulse to find the corridor.' : `Pulses sent · ${pulseCount}`}
       </div>
+      <div className="awareness" data-alert={awareness !== 'Undetected'}>
+        <span aria-live="polite">{awareness}</span>
+        <label>Noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>
+        <small>Sound draws attention. Stay quiet to lose the trail.</small>
+      </div>
+      <Minimap />
     </div>
   )
 }

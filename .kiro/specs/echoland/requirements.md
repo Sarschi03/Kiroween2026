@@ -40,9 +40,11 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 
 3.4 The renderer shall show amber interactive returns and red creature returns when reached by a pulse and visible. The HUD shall report noise intensity without announcing on every simulation step.
 
-3.5 For the creature art prototype, the starting room, forest trail and clearing shall feature distinct red point-cloud silhouettes. The facility and northern forest trail shall each have four authored spider placements. Monsters shall be visible without an echo when in view and unoccluded. Hearing and attacks remain deferred to the gameplay tasks.
+3.5 The training room and first corridor stretch shall contain no hunter spawn. Hunters shall rest initially and patrol seeded local territories outside the training area. All placements shall be on walkable authored ground.
 
-3.6 One selected creature shall be visible at a time. It shall follow the player using walkable routes, animate its stride when moving, and honor its species' speed and stopping distance.
+3.6 A sound event may recruit at most one responding hunter at a time. The first audible signal shall cause investigation. Repeated loud signals shall increase suspicion and escalate into pursuit. A creature shall retain the last audible position and shall never obtain a new target from the silent player's live coordinates. After four seconds without a new audible signal, it shall search briefly and return home.
+
+3.7 Hearing range shall be bounded by the event radius, species sensitivity and occlusion. Quieter voices and crouching shall carry less far than loud signals. Routine machinery may distract a resting hunter, but shall not renew an existing pursuit. The HUD shall show decaying player noise and discrete encounter awareness.
 
 ## 4. Restore emergency power and escape · later
 

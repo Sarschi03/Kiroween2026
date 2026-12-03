@@ -1,5 +1,7 @@
-import { CreatureAI } from '../creatures/CreatureAI'
+import { EncounterDirector } from '../creatures/EncounterDirector'
+import type { CreaturePose } from '../creatures/CreatureAI'
 import { AudioEngine } from '../audio/AudioEngine'
+import { Microphone } from '../audio/Microphone'
 import { createSoundEvent, type SoundEvent } from '../audio/SoundEvent'
 import {
   createEmitterState,
@@ -13,23 +15,62 @@ import { PlayerController } from '../player/PlayerController'
 import { EchoRenderer } from '../rendering/EchoRenderer'
 import { useSession } from '../store/session'
 import { GameLoop } from './GameLoop'
+import { liveState } from './liveState'
 import { areaAt } from '../world/Forest'
 import { accessibleControlPanel } from '../world/Interactions'
+import { walls } from '../world/Level'
+
+import { invalidateNavigation } from '../creatures/Navigation'
+import { MovingObjects } from '../world/MovingObjects'
+
+/** Independent cooldown for microphone pulses (much shorter than manual). */
+const MIC_PULSE_COOLDOWN = 0.15
 
 export class GameEngine {
-  private readonly creatures = new CreatureAI()
+  /** One local investigation is allowed at a time. */
+  private readonly encounters = new EncounterDirector()
   private readonly audio = new AudioEngine()
+  private readonly mic: Microphone
   private readonly player: PlayerController
   private readonly rendering: EchoRenderer
+  private readonly movingObjects: MovingObjects
   private readonly loop: GameLoop
   private readonly unsubscribe: () => void
   private clock = 0
+  private lastNoise = 0
+  private lastNoiseAt = -Infinity
+  private nextTelemetry = 0
   private lastPulse = -Infinity
+  private lastMicPulse = -Infinity
   private lastInteraction = -Infinity
   private playerEmitter: EmitterState
   private machineryLastEmit: number[] = []
+  private lastWallsLength = walls.length
+  private navDirty = false
+  private lastNavInvalidate = -Infinity
+
+  get poses(): readonly CreaturePose[] {
+    return this.encounters.creatures.map((creature) => creature.pose)
+  }
 
   constructor(canvas: HTMLCanvasElement) {
+
+
+    this.mic = new Microphone({
+      onPulse: (intensity) => {
+        // Microphone pulse: own cadence, intensity from loudness.
+        if (useSession.getState().mode !== 'playing' || this.clock - this.lastMicPulse < MIC_PULSE_COOLDOWN) return
+        this.lastMicPulse = this.clock
+        const event = createSoundEvent(this.player.camera.position, intensity, 'microphone', this.clock)
+        this.publishEvent(event, true)
+        useSession.getState().recordPulse()
+      },
+      onError: (reason) => {
+        console.warn('Microphone unavailable:', reason)
+        useSession.getState().setMicError(reason)
+      },
+    })
+
     this.player = new PlayerController(
       canvas,
       () => useSession.getState().mode === 'playing',
@@ -47,28 +88,79 @@ export class GameEngine {
       this.player.dispose()
       throw error
     }
+
+    this.movingObjects = new MovingObjects((event) => this.publishEvent(event, false))
+    this.rendering.addWorldObject(this.movingObjects.group)
+
     this.loop = new GameLoop((dt) => {
       this.clock += dt
+      this.movingObjects.setListenerPosition(this.player.camera.position)
+      this.movingObjects.update(dt, 0)
       this.player.update(dt)
       this.updatePlayerMovementEmitter()
       this.updateMachineryEmitters()
-      this.creatures.update(dt, this.player.camera.position)
-      const area = areaAt(this.player.camera.position)
+
+      // Simulate every creature.
+      const playerPos = this.player.camera.position
+      this.encounters.update(dt)
+      const nearestThreat = Math.min(...this.encounters.creatures.filter((creature) => creature.responding).map((creature) =>
+        Math.hypot(creature.pose.x - playerPos.x, creature.pose.z - playerPos.z)))
+      this.audio.setThreatIntensity(Math.max(0, 1 - nearestThreat / 18))
+
+      // Moving doors/gates toggle blocks in the live walls array; refresh the
+      // creature navigation graph (debounced to at most once a second).
+      if (walls.length !== this.lastWallsLength) {
+        this.navDirty = true
+        this.lastWallsLength = walls.length
+      }
+      if (this.navDirty && this.clock - this.lastNavInvalidate > 1) {
+        this.lastNavInvalidate = this.clock
+        this.navDirty = false
+        invalidateNavigation()
+      }
+
+      // Publish the per-frame snapshot for the minimap.
+      liveState.player = { x: playerPos.x, z: playerPos.z }
+      liveState.heading = this.player.heading
+      liveState.time = this.clock
+      liveState.monsters = this.encounters.creatures.map((creature) => {
+        const range = Math.hypot(creature.pose.x - playerPos.x, creature.pose.z - playerPos.z)
+        return {
+          x: creature.pose.x,
+          z: creature.pose.z,
+          threat: creature.responding ? Math.max(0, 1 - range / 16) : 0,
+        }
+      })
+
+      if (this.clock >= this.nextTelemetry) {
+        const session = useSession.getState()
+        const noise = Math.max(0, this.lastNoise * (1 - (this.clock - this.lastNoiseAt) / 1.6))
+        session.setAwareness(this.encounters.awareness, noise)
+        this.nextTelemetry = this.clock + 0.15
+      }
+      const area = areaAt(playerPos)
       const session = useSession.getState()
       if (area !== session.area) session.setArea(area)
     }, () => {
-      this.rendering.update(this.clock, useSession.getState().reducedMotion, this.creatures.pose)
+      this.rendering.update(this.clock, useSession.getState().reducedMotion, this.poses)
       this.rendering.draw()
     })
+
     this.unsubscribe = useSession.subscribe((state, previous) => {
       if (state.volume !== previous.volume) this.audio.setVolume(state.volume)
+      if (state.micEnabled !== previous.micEnabled) {
+        if (state.micEnabled) void this.mic.enable()
+        else this.mic.disable()
+      }
     })
   }
 
-  resume() {
+  resume(capturePointer = false) {
     const session = useSession.getState()
     this.audio.activate(session.volume)
+    this.audio.resumeAmbience()
     session.setMode('playing')
+    if (capturePointer) this.player.capturePointer()
     this.loop.start()
   }
 
@@ -119,7 +211,8 @@ export class GameEngine {
     const origin = accessibleControlPanel(this.player.camera.position)
     if (!origin) return
     this.lastInteraction = this.clock
-    this.publishEvent(createSoundEvent(origin, 0.58, 'door', this.clock), false)
+    const event = createSoundEvent(origin, 0.58, 'door', this.clock)
+    this.publishEvent(event, false)
   }
 
   private updateMachineryEmitters() {
@@ -134,7 +227,14 @@ export class GameEngine {
   }
 
   private publishEvent(event: SoundEvent, playSonar: boolean) {
-    this.rendering.emit(event)
+    this.movingObjects.hear(event)
+    this.movingObjects.emit(event)
+    this.rendering.emit(event, this.poses)
+    this.encounters.hear(event)
+    if (event.source !== 'machinery') {
+      this.lastNoise = event.intensity
+      this.lastNoiseAt = this.clock
+    }
     if (playSonar) {
       this.audio.sonar(event.intensity)
     }
@@ -143,8 +243,11 @@ export class GameEngine {
   dispose() {
     this.loop.stop()
     this.player.dispose()
+    this.rendering.removeWorldObject(this.movingObjects.group)
+    this.movingObjects.dispose()
     this.rendering.dispose()
     this.audio.dispose()
+    this.mic.disable()
     this.unsubscribe()
   }
 }

@@ -7,6 +7,14 @@ import { ParticleSystem } from './ParticleSystem'
 import { MonsterClouds } from './MonsterClouds'
 
 export class EchoRenderer {
+  addWorldObject(object: import('three').Object3D) {
+    this.scene.add(object)
+  }
+
+  removeWorldObject(object: import('three').Object3D) {
+    this.scene.remove(object)
+  }
+
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
   private readonly particles: ParticleSystem
@@ -15,6 +23,7 @@ export class EchoRenderer {
   private readonly depthMaterial = new MeshBasicMaterial({ colorWrite: false })
   private readonly blockers: InstancedMesh
   private readonly resizeObserver: ResizeObserver
+  private clock = 0
 
   constructor(canvas: HTMLCanvasElement, private readonly camera: PerspectiveCamera) {
     this.renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false })
@@ -48,13 +57,15 @@ export class EchoRenderer {
     this.draw()
   }
 
-  emit(event: SoundEvent) {
+  emit(event: SoundEvent, poses: readonly CreaturePose[]) {
     this.particles.emit(event)
+    this.monsters.onPulse(event, poses, this.clock)
   }
 
-  update(now: number, reducedMotion: boolean, creature: CreaturePose) {
+  update(now: number, reducedMotion: boolean, creatures: readonly CreaturePose[]) {
+    this.clock = now
     this.particles.update(now)
-    this.monsters.update(now, reducedMotion, creature)
+    this.monsters.update(now, reducedMotion, creatures)
   }
 
   draw() {

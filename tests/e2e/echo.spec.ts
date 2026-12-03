@@ -9,7 +9,7 @@ declare global {
 
 async function startWithKeyboard(page: Page) {
   await page.goto('/')
-  const enter = page.getByRole('button', { name: 'Enter the facility' })
+  const enter = page.getByRole('button', { name: 'Enter' })
   await enter.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
@@ -18,7 +18,7 @@ async function startWithKeyboard(page: Page) {
 async function scanColors(page: Page) {
   const screenshot = await page.screenshot({
     clip: { x: 170, y: 100, width: 620, height: 380 },
-    style: '.reticle { visibility: hidden }',
+    style: '.reticle, .awareness, .minimap { visibility: hidden }',
   })
   return page.evaluate(async (png) => {
     const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0))
@@ -51,38 +51,25 @@ async function scanColors(page: Page) {
 
 test.use({ viewport: { width: 960, height: 540 }, reducedMotion: 'reduce' })
 
-test('renders the facility monster before a pulse and fades the environment back to dark', async ({ page }, testInfo) => {
+test('a pulse reveals the training room without an opening ambush and darkness returns', async ({ page }, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await startWithKeyboard(page)
   const idle = await scanColors(page)
-  expect(idle.monster).toBeGreaterThan(100)
+  expect(idle.monster).toBeLessThan(8)
   const darkReturns = idle.total
-  await page.screenshot({ path: testInfo.outputPath('facility-monsters.png') })
   expect(darkReturns).toBeLessThan(20)
-  const frameTimes = page.evaluate(() => new Promise<number[]>((resolve) => {
-    const intervals: number[] = []
-    let previous = 0
-    function sample(now: number) {
-      if (previous > 0) intervals.push(now - previous)
-      previous = now
-      if (intervals.length === 45) resolve(intervals)
-      else requestAnimationFrame(sample)
-    }
-    requestAnimationFrame(sample)
-  }))
+
   await page.keyboard.press('Space')
   await expect(page.getByRole('status')).toHaveText('Pulses sent · 1')
   await expect.poll(async () => (await scanColors(page)).total, { timeout: 2000, intervals: [80, 120, 150] }).toBeGreaterThan(100)
   await page.screenshot({ path: testInfo.outputPath('manual-wave.png') })
-  const frames = (await frameTimes).sort((a, b) => a - b)
-  console.log('Manual wave frame times (ms)', { median: frames[22], p95: frames[42] })
+  // The environment (and any revealed monster clouds) fades back to dark.
   await expect.poll(async () => (await scanColors(page)).total, { timeout: 6500 }).toBeLessThanOrEqual(darkReturns + 2)
-  expect((await scanColors(page)).monster).toBeGreaterThan(idle.monster)
   expect(errors).toEqual([])
 })
 
-test('supports keyboard-only movement, looking, pause, resume and restart', async ({ page }) => {
+test('supports keyboard-only movement, pause, resume and restart', async ({ page }) => {
   await startWithKeyboard(page)
   await page.keyboard.down('w')
   await page.keyboard.press('Space')
@@ -129,64 +116,128 @@ test('can send keyboard pulses with microphone access denied', async ({ page }) 
   expect(await page.evaluate(() => window.echoMicrophoneRequests)).toBe(0)
 })
 
-test('walks out to the forest and sees cyan returns', async ({ page }, testInfo) => {
+test('walks from the training room to the forest and back', async ({ page }, testInfo) => {
+  const time = new Date()
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
   await startWithKeyboard(page)
   await page.keyboard.down('Shift')
   await page.keyboard.down('w')
-  await page.waitForTimeout(5600)
+  await page.clock.runFor(3000)
   await page.keyboard.up('w')
   await page.keyboard.up('Shift')
   await page.keyboard.down('s')
-  await page.waitForTimeout(260)
+  await page.clock.runFor(200)
   await page.keyboard.up('s')
   await page.keyboard.down('Shift')
   await page.keyboard.down('d')
-  await expect(page.getByText('Forest trail', { exact: true })).toBeVisible({ timeout: 6500 })
-  await page.waitForTimeout(620)
+  await page.clock.runFor(2100)
   await page.keyboard.up('d')
   await page.keyboard.up('Shift')
+  await expect(page.getByText('Forest trail', { exact: true })).toBeVisible()
   await page.keyboard.down('ArrowRight')
-  await page.waitForTimeout(900)
+  await page.clock.runFor(900)
   await page.keyboard.up('ArrowRight')
-  expect((await scanColors(page)).monster).toBeGreaterThan(80)
-  await page.screenshot({ path: testInfo.outputPath('crawler.png') })
   await page.keyboard.press('Space')
-
-  await expect.poll(async () => (await scanColors(page)).cyan,
-    { timeout: 1900, intervals: [80, 120, 160] }).toBeGreaterThan(100)
-  const screenshot = testInfo.outputPath('forest-scan.png')
-  await page.screenshot({ path: screenshot })
-  await testInfo.attach('forest scan', { path: screenshot, contentType: 'image/png' })
-
-  // With the camera facing east, S takes the player back through the same doorway.
+  await page.clock.runFor(250)
+  expect((await scanColors(page)).cyan).toBeGreaterThan(80)
+  await page.screenshot({ path: testInfo.outputPath('forest-scan.png') })
   await page.keyboard.down('s')
-  await expect(page.getByText('Facility', { exact: true })).toBeVisible({ timeout: 4500 })
+  await page.clock.runFor(1800)
   await page.keyboard.up('s')
+  await expect(page.getByText('Facility', { exact: true })).toBeVisible()
 })
 
 test('walking sends cyan pulses and a nearby panel returns amber', async ({ page }, testInfo) => {
+  const time = new Date()
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
   await startWithKeyboard(page)
-  await page.keyboard.down('ArrowDown')
-  await page.waitForTimeout(310)
-  await page.keyboard.up('ArrowDown')
-  await page.keyboard.down('d')
-  try {
-    await expect.poll(async () => (await scanColors(page)).cyan, { timeout: 3600, intervals: [80, 80, 100] }).toBeGreaterThan(20)
-  } finally {
-    await page.keyboard.up('d')
-  }
-  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
 
-  // Start the panel check from a known pose, independent of footstep screenshot timing.
+  // Walk forward then strafe right using WASD (arrows only turn).
+  await page.keyboard.down('w')
+  await page.clock.runFor(310)
+  await page.keyboard.up('w')
+  await page.keyboard.down('d')
+  await page.clock.runFor(410)
+  await page.keyboard.up('d')
+
+  let cyan = 0
+  for (let frame = 0; frame < 5; frame++) {
+    await page.clock.runFor(55)
+    cyan = Math.max(cyan, (await scanColors(page)).cyan)
+  }
+  expect(cyan).toBeGreaterThan(20)
+
   await startWithKeyboard(page)
   await page.keyboard.down('d')
-  await page.waitForTimeout(410)
+  await page.clock.runFor(410)
   await page.keyboard.up('d')
   await page.keyboard.down('ArrowRight')
-  await page.waitForTimeout(240)
+  await page.clock.runFor(240)
   await page.keyboard.up('ArrowRight')
-  await expect.poll(async () => (await scanColors(page)).warm, { timeout: 1600 }).toBeLessThan(5)
+  await page.clock.runFor(600)
+  expect((await scanColors(page)).warm).toBeLessThan(5)
   await page.keyboard.press('e')
-  await expect.poll(async () => (await scanColors(page)).warm, { timeout: 1900, intervals: [40, 60] }).toBeGreaterThan(30)
-  await page.screenshot({ path: testInfo.outputPath('control-panel-wave.png') })
+  let amber = 0
+  for (let frame = 0; frame < 5; frame++) {
+    await page.clock.runFor(38)
+    const warm = (await scanColors(page)).warm
+    if (warm > amber) {
+      amber = warm
+      await page.screenshot({ path: testInfo.outputPath('control-panel-wave.png') })
+    }
+  }
+  expect(amber).toBeGreaterThan(30)
+})
+
+test('starts quietly and escalates repeated signals near a hunter', async ({ page }, testInfo) => {
+  test.setTimeout(60_000)
+  const time = new Date()
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
+  await startWithKeyboard(page)
+  await page.clock.runFor(15_000)
+  await expect(page.locator('.awareness')).toContainText('Undetected')
+  expect((await scanColors(page)).monster).toBeLessThan(8)
+  await page.keyboard.press('Space')
+  await page.clock.runFor(300)
+  await expect(page.locator('.awareness')).toContainText('Undetected')
+  expect(Number(await page.getByRole('meter', { name: 'Noise intensity' }).getAttribute('value'))).toBeGreaterThan(0.5)
+
+  // Reach the corridor beside the northern hunter, without sprinting.
+  await page.keyboard.down('w')
+  await page.clock.runFor(5000)
+  await page.keyboard.up('w')
+  const observed = new Set<string>()
+  for (let pulse = 0; pulse < 9; pulse++) {
+    await page.keyboard.press('Space')
+    await page.clock.runFor(600)
+    const awareness = await page.locator('.awareness > span').innerText()
+    observed.add(awareness)
+    if (awareness === 'Pursuit') await page.screenshot({ path: testInfo.outputPath('pursuit.png') })
+  }
+  // The bridge first opens and stops attenuating the signal. Then the hunter can hear it.
+  expect(observed.has('Sound investigated')).toBe(true)
+  expect(observed.has('Pursuit')).toBe(true)
+  await page.clock.runFor(12_000)
+  await expect(page.locator('.awareness')).not.toContainText('Pursuit')
+})
+
+test('the mouse turns the scene with pointer lock denied', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject(new Error('Pointer lock disabled for test'))
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Enter' }).click()
+  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull()
+  // Compare revealed geometry after a horizontal sweep, independent of creature position.
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(300)
+  const before = await page.locator('canvas.view').screenshot()
+  await page.mouse.move(400, 280)
+  await page.mouse.move(870, 280)
+  const after = await page.locator('canvas.view').screenshot()
+  expect(before.equals(after)).toBe(false)
 })

@@ -208,6 +208,7 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
   geometry.setAttribute('grain', new BufferAttribute(new Float32Array(grain), 2))
   geometry.computeBoundingSphere()
-  geometry.boundingSphere!.radius += 0.10
+  // Pad generously: the vertex shader displaces limbs up to ~0.35 units.
+  geometry.boundingSphere!.radius += 0.45
   return geometry
 }

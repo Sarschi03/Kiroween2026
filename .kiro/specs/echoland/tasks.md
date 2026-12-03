@@ -30,17 +30,21 @@
   - _Requirements: 3.5_
 - [x] 5.5. [P0] Codex — Add one-at-a-time walking encounters with difficulty tiers and collision-aware pursuit.
   - _Requirements: 3.6_
+- [x] 5.6. [P0] Codex — Start encounters behind the camera, animate a lurching pursuit and enable mouse look on entry.
+  - _Requirements: 1.2, 3.6_
 - [x] 6. [P1] Kiro and Codex — Route unified events and add displacement-based footsteps.
   - Keep the existing SoundEvent contract and verify travel-based footsteps, sprint and crouch profiles, plus machinery timing.
   - _Requirements: 3.1, 3.2_
 - [x] 6.1. [P1] Codex — Add a bright spherical crest, restrained overlap glow and visual signatures for the shared sound sources.
   - _Requirements: 2.2, 2.3, 3.1, 3.4_
-- [ ] 7. [P1] Kiro engine — Implement waypoint graph, deterministic A* and pure creature hearing/FSM.
+- [x] 7. [P1] Codex — Implement deterministic grid navigation, event-driven hearing and the creature state machine.
   - Branch `kiro/07-creature`. Own `src/creatures/` and creature tests. Build against the agreed event contract. Include properties for out-of-range hearing and replay determinism.
   - _Requirements: 3.2, 3.3, 6.3_
-- [ ] 8. [P1] Kiro art/audio — Add machinery emitter, creature returns and a HUD noise indicator after tasks 6 and 7 merge.
+- [x] 8. [P1] Kiro and Codex — Add machinery distraction, pulse-revealed creatures and noise/awareness feedback.
   - Branch `kiro/08-threat-feedback`. Verify the creature can hear a distraction and that points remain occluded.
   - _Requirements: 3.1, 3.3, 3.4_
+- [x] 8.1. [P1] Codex — Distribute territorial patrols, create a calm opening and admit one investigation at a time.
+  - _Requirements: 3.5, 3.6, 3.7_
 - [ ] 9. [P1] Kiro QA with Codex integration — Verify hooks and validate the scan-versus-risk loop.
   - Confirm steering, custom profiles and hooks load in a working Kiro session. Record actual activity. Test that quiet movement, cover and distractions can break pursuit. Gate facility expansion on a playtest where louder pulses visibly increase danger.
   - _Requirements: 3.2, 3.3, 6.4_

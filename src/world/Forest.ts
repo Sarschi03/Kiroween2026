@@ -10,9 +10,14 @@ export const trailRoutes: readonly (readonly GroundPoint[])[] = [
   [junction, { x: 21, z: -4 }, { x: 27, z: -1 }, { x: 34, z: -4 }, clearing],
 ]
 
+export const entranceTrails: readonly (readonly GroundPoint[])[] = [
+  [{ x: 7, z: -18 }, { x: 13, z: -18 }, { x: 21, z: -17 }],
+  [{ x: 7, z: -4 }, { x: 13, z: -4 }, { x: 21, z: -4 }],
+]
+
 export function trailDistance(x: number, z: number): number {
   let distance = Infinity
-  for (const edge of trailRoutes) {
+  for (const edge of [...trailRoutes, ...entranceTrails]) {
     for (let index = 1; index < edge.length; index++) {
       const start = edge[index - 1]!
       const end = edge[index]!

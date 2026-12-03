@@ -74,3 +74,15 @@ Replaced the discontinuous side classification with a smooth blend and limited a
 A WebGL transform-feedback regression test runs the actual vertex shader through 320 gait, idle and motion states. Paired points on either side of the centre remain within 1 mm. Gameplay captures show the Wraith's connected chest and head during approach. The strict production build and all 55 unit tests passed. The existing bundle-size warning remains.
 
 The complete browser run passed 7 of 10 tests, including both new movement checks. Three existing scenarios failed in the current working tree: the scripted forest route did not reach its expected area label, a rear reveal pixel check did not find its expected monster, and a generic canvas locator matched both the viewport and minimap. Those scenarios need separate follow-up. The movement fix is limited to the vertex shader and regression tests.
+
+## 2026-12-03 · Codex · stealth encounter pacing
+
+Moved hunters out of the training room into the west laboratories, northern corridor, machinery hall, service rooms and forest. All authored placements are simulated, with seeded local patrols and an eight-to-thirteen-second initial rest. Quiet patrols avoid the opening and remain within two meters of home.
+
+Hearing now consumes the full existing SoundEvent, including its radius. Walls reduce effective range. A shared encounter director allows one investigation or pursuit at a time, followed by a short cooldown. A first audible signal causes investigation. Sustained loud signals accumulate suspicion and cause pursuit. Hunters follow the last audible position and enter a timed search before returning home when signals stop. The live player position no longer updates their target. Periodic machinery can distract an idle hunter but cannot keep a chase alive.
+
+Added low-frequency awareness and noise feedback to the HUD. The intensity meter follows microphone, movement and manual events. Quiet hunters no longer produce permanent proximity warnings on the minimap or stress music. Monster reveals respect solid geometry again while retaining continuous body deformation.
+
+The existing pending local work on the expanded map, microphone and audio remains integrated. The browser scenarios are updated for the calm opening and explicit sound-driven encounters.
+
+Final verification passed the strict production build, all 56 Vitest tests and all nine Playwright scenarios. The browser exercised the quiet opening, opening the sound-operated drawbridge, investigation, repeated-signal pursuit and loss of pursuit after silence. The forest round trip and pointer-lock fallback scenarios now pass. The published build also includes the previously pending map, microphone, ambient audio and menu integration required by the current runtime.

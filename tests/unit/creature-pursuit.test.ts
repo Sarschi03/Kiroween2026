@@ -1,39 +1,124 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { CreatureAI, difficulty } from '../../src/creatures/CreatureAI'
-import { canWalk, routeTo } from '../../src/creatures/Navigation'
+import { createSoundEvent } from '../../src/audio/SoundEvent'
+import { CreatureAI, difficulty, isTrainingArea, perceivedSound } from '../../src/creatures/CreatureAI'
+import { EncounterDirector } from '../../src/creatures/EncounterDirector'
+import { canWalk, routeTo, smoothRoute } from '../../src/creatures/Navigation'
 import { monsterPlacements } from '../../src/world/Monsters'
-import { spawn } from '../../src/world/Level'
+import { floors, spawn } from '../../src/world/Level'
 
-describe('pursuit', () => {
-  it('walks toward the player and respects the encounter stopping distance', () => {
-    const creature = new CreatureAI()
-    const before = Math.hypot(creature.pose.x - spawn.x, creature.pose.z - spawn.z)
-    creature.update(1 / 60, spawn)
-    expect(creature.pose.walking).toBe(true)
-    expect(creature.pose.distance).toBeGreaterThan(0)
-    for (let frame = 0; frame < 400; frame++) creature.update(1 / 60, spawn)
-    const after = Math.hypot(creature.pose.x - spawn.x, creature.pose.z - spawn.z)
-    expect(after).toBeLessThan(before)
-    expect(after).toBeCloseTo(difficulty.brute.gap, 2)
-    expect(creature.pose.walking).toBe(false)
+const point = { x: -7.3, y: 1.6, z: -6 }
+const pulse = (timestamp: number, position = point, intensity = 0.92) =>
+  createSoundEvent(position, intensity, 'manual', timestamp)
+const advance = (creature: CreatureAI, seconds: number, player = { x: 300, z: 300 }) => {
+  for (let frame = 0; frame < seconds * 60; frame++) creature.update(1 / 60, player)
+}
+
+describe('sound-driven encounters', () => {
+  it('starts every hunter outside the opening and keeps quiet patrols in their own areas', () => {
+    const director = new EncounterDirector()
+    for (const creature of director.creatures) {
+      expect(Math.hypot(creature.pose.x - spawn.x, creature.pose.z - spawn.z)).toBeGreaterThan(9)
+      expect(canWalk(creature.pose, creature.pose)).toBe(true)
+      if (creature.home.x < 7) {
+        expect(floors.some(({ x, z, size }) => Math.abs(x - creature.home.x) <= size / 2 && Math.abs(z - creature.home.z) <= size / 2)).toBe(true)
+      }
+    }
+    for (let frame = 0; frame < 60 * 45; frame++) {
+      director.update(1 / 60)
+      for (const creature of director.creatures) {
+        expect(creature.responding).toBe(false)
+        expect(isTrainingArea(creature.pose)).toBe(false)
+        expect(Math.hypot(creature.pose.x - creature.home.x, creature.pose.z - creature.home.z)).toBeLessThan(2)
+      }
+    }
+    expect(director.awareness).toBe('Undetected')
   })
 
-  it('routes around the corridor corner without crossing a wall', () => {
+  it('investigates one signal, escalates repeated loud signals, then searches and gives up', () => {
+    const creature = new CreatureAI(0)
+    expect(creature.hear(pulse(0))).toBe(true)
+    expect(creature.state).toBe('investigate')
+    advance(creature, 0.6)
+    creature.hear(pulse(0.6))
+    expect(creature.state).toBe('chase')
+    advance(creature, 5)
+    expect(creature.state).toBe('search')
+    advance(creature, 25)
+    expect(['idle', 'patrol']).toContain(creature.state)
+    expect(Math.hypot(creature.pose.x - creature.home.x, creature.pose.z - creature.home.z)).toBeLessThan(2)
+  })
+
+  it('follows the remembered sound and makes identical decisions when the silent player goes elsewhere', () => {
+    const left = new CreatureAI(0)
+    const right = new CreatureAI(0)
+    for (const creature of [left, right]) {
+      creature.hear(pulse(0))
+      advance(creature, 0.6)
+      creature.hear(pulse(0.6))
+    }
+    for (let frame = 0; frame < 600; frame++) {
+      left.update(1 / 60, { x: 30, z: -12 })
+      right.update(1 / 60, { x: -8, z: -20 })
+      expect(left.pose).toEqual(right.pose)
+      expect(left.state).toBe(right.state)
+    }
+  })
+
+  it('allows only one responding creature even when loud events reach several hunters', () => {
+    const director = new EncounterDirector()
+    const event = pulse(0, { x: 2, y: 1.6, z: -14 })
+    for (let frame = 0; frame < 400; frame++) {
+      if (frame % 36 === 0) director.hear({ ...event, timestamp: frame / 60 })
+      director.update(1 / 60)
+      expect(director.creatures.filter((creature) => creature.responding)).toHaveLength(1)
+    }
+  })
+
+  it('makes a single training pulse attract at most one distant investigation', () => {
+    const director = new EncounterDirector()
+    director.hear(pulse(0, spawn))
+    expect(director.creatures.filter((creature) => creature.responding).length).toBeLessThanOrEqual(1)
+    expect(director.creatures.some((creature) => creature.state === 'chase')).toBe(false)
+  })
+
+  it('never hears beyond the shared sound radius and quiet signals carry less far', () => {
+    fc.assert(fc.property(
+      fc.double({ min: 0, max: 1, noNaN: true }),
+      fc.double({ min: 0.1, max: 100, noNaN: true }),
+      (intensity, beyond) => {
+        const event = pulse(0, point, intensity)
+        expect(perceivedSound({ x: point.x + event.radius + beyond, z: point.z }, event)).toBe(0)
+      },
+    ))
+    const footstep = createSoundEvent({ x: -8, y: 1.2, z: -6 }, 0.18, 'crouch', 0)
+    const ear = { x: -4.5, z: -6 }
+    expect(perceivedSound(ear, footstep)).toBe(0)
+    expect(perceivedSound(ear, pulse(0, footstep.position))).toBeGreaterThan(0)
+  })
+
+  it('lets machinery distract an idle hunter without sustaining a chase', () => {
+    const creature = new CreatureAI(0)
+    const machine = createSoundEvent(point, 0.5, 'machinery', 0)
+    expect(creature.hear(machine)).toBe(true)
+    expect(creature.state).toBe('investigate')
+    advance(creature, 0.6)
+    creature.hear(pulse(0.6))
+    advance(creature, 0.6)
+    creature.hear(pulse(1.2))
+    expect(creature.state).toBe('chase')
+    expect(creature.hear({ ...machine, timestamp: 2 })).toBe(false)
+    advance(creature, 5)
+    expect(creature.state).toBe('search')
+  })
+
+  it('uses species speeds and follows collision-safe smoothed routes', () => {
+    expect(difficulty.stalker.speed).toBeGreaterThan(difficulty.brute.speed)
     const from = { x: 0, z: -6 }
     const to = { x: 5, z: -10 }
-    expect(canWalk(from, to)).toBe(false)
-    const route = routeTo(from, to)
-    expect(route.length).toBeGreaterThan(2)
+    const route = smoothRoute(from, routeTo(from, to))
+    expect(route.length).toBeGreaterThan(1)
     expect(route.at(-1)).toEqual(to)
-    expect(route.every((point, i) => canWalk(route[i - 1] ?? from, point))).toBe(true)
-  })
-
-  it('switches to a harder forest encounter and keeps one active pose', () => {
-    const creature = new CreatureAI()
-    creature.update(1 / 60, { x: 12, z: -10 })
-    const active = monsterPlacements[creature.pose.index]!
-    expect(active.kind).toBe('crawler')
-    expect(difficulty[active.kind].speed).toBeGreaterThan(difficulty.brute.speed)
-    expect(difficulty.stalker.gap).toBeLessThan(difficulty[active.kind].gap)
+    expect(route.every((position, i) => canWalk(route[i - 1] ?? from, position))).toBe(true)
   })
 })

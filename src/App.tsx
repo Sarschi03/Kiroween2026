@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import { GameEngine } from './engine/GameEngine'
 import { useSession } from './store/session'
 import { HUD } from './ui/HUD'
@@ -23,14 +24,14 @@ export default function App() {
     if (mode === 'paused') resumeButton.current?.focus()
   }, [mode])
 
-  function start() {
+  function start(event: MouseEvent<HTMLButtonElement>) {
     if (!canvas.current) return
     engine.current?.dispose()
     engine.current = null
     useSession.getState().clearPulses()
     try {
       engine.current = new GameEngine(canvas.current)
-      engine.current.resume()
+      engine.current.resume(event.detail > 0)
       setError(false)
     } catch (error) {
       console.error('ECHO could not initialize', error)
@@ -46,8 +47,8 @@ export default function App() {
   }
 
   return (
-    <div className="stage" data-reduced-motion={reducedMotion}>
-      <canvas className="view" ref={canvas} tabIndex={mode === 'playing' ? 0 : -1} aria-label="Facility viewport" />
+    <div className={`stage${mode === 'title' ? '' : ' title-active'}`} data-reduced-motion={reducedMotion}>
+      <canvas className="view" ref={canvas} tabIndex={mode === 'playing' ? 0 : -1} aria-label="HEARD facility viewport" />
       {mode === 'title' && <MainMenu play={start} />}
       {mode === 'playing' && <HUD />}
       {mode === 'paused' && (
@@ -56,7 +57,7 @@ export default function App() {
             <h1 id="pause-title">Paused</h1>
             <Settings />
             <div className="pause-actions">
-              <button className="primary" ref={resumeButton} onClick={() => engine.current?.resume()}>Resume</button>
+              <button className="primary" ref={resumeButton} onClick={(event) => engine.current?.resume(event.detail > 0)}>Resume</button>
               <button onClick={start}>Restart</button>
               <button onClick={leave}>Main menu</button>
             </div>

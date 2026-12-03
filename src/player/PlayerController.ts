@@ -13,6 +13,7 @@ export class PlayerController {
   private readonly listeners = new AbortController()
   private yaw = 0
   private pitch = 0
+  private unlockedCursor: { x: number; y: number } | undefined
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -31,14 +32,15 @@ export class PlayerController {
     document.addEventListener('mousemove', this.mousemove, options)
     document.addEventListener('pointerlockchange', this.lockchange, options)
     canvas.addEventListener('click', this.capturePointer, options)
+    canvas.addEventListener('mouseleave', this.resetCursor, options)
   }
 
   update(dt: number) {
     const forward = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'))
     const strafe = Number(this.keys.has('KeyD')) - Number(this.keys.has('KeyA'))
     const turn = Number(this.keys.has('ArrowLeft')) - Number(this.keys.has('ArrowRight'))
-    const tilt = Number(this.keys.has('ArrowUp')) - Number(this.keys.has('ArrowDown'))
-    this.look(turn * dt * 1.75, tilt * dt * 1.25)
+    // No vertical look — movement is horizontal-only.
+    this.look(turn * dt * 1.75, 0)
 
     const gait = this.movementGait
     const distance = dt * (gait === 'crouch' ? 1.25 : gait === 'sprint' ? 4.7 : 2.8) / Math.max(1, Math.hypot(forward, strafe))
@@ -50,6 +52,10 @@ export class PlayerController {
       z: (-strafe * sin - forward * cos) * distance,
     }, 0.27, walls)
     pos.set(next.x, MathUtils.damp(pos.y, gait === 'crouch' ? 1.05 : spawn.y, 13, dt), next.z)
+  }
+
+  get heading() {
+    return this.yaw
   }
 
   get movementGait(): 'crouch' | 'sprint' | 'walk' {
@@ -80,30 +86,44 @@ export class PlayerController {
   }
 
   private readonly mousemove = (event: MouseEvent) => {
-    if (document.pointerLockElement !== this.canvas || !this.enabled()) return
+    if (!this.enabled()) return
     const scale = this.sensitivity() * 0.002
-    this.look(-event.movementX * scale, -event.movementY * scale)
+    if (document.pointerLockElement === this.canvas) {
+      // Horizontal look only — the view rotates around the player,
+      // never up or down.
+      this.look(-event.movementX * scale, 0)
+    } else if (!document.pointerLockElement && event.target === this.canvas) {
+      const previous = this.unlockedCursor
+      this.unlockedCursor = { x: event.clientX, y: event.clientY }
+      if (previous) this.look((previous.x - event.clientX) * scale, 0)
+    }
   }
 
-  private readonly capturePointer = () => {
+  readonly capturePointer = () => {
     if (!this.enabled() || document.pointerLockElement === this.canvas) return
     try {
       const request: Promise<void> | void = this.canvas.requestPointerLock()
       request?.catch(() => {})
     } catch {
-      // Arrow keys remain available when the browser restricts pointer lock.
+      // Mouse movement on the canvas and the arrow keys also work without pointer lock.
     }
   }
 
   private hadPointer = false
 
   private readonly lockchange = () => {
+    this.resetCursor()
     const locked = document.pointerLockElement === this.canvas
     if (this.hadPointer && !locked && this.enabled()) this.onPause()
     this.hadPointer = locked
   }
 
-  private readonly clear = () => this.keys.clear()
+  private readonly resetCursor = () => { this.unlockedCursor = undefined }
+
+  private readonly clear = () => {
+    this.keys.clear()
+    this.resetCursor()
+  }
 
   pause() {
     this.clear()

@@ -85,22 +85,3 @@ test('monster deformation keeps neighbouring body points together throughout its
   expect(result.error).toBe(0)
   expect(result.largestGap).toBeLessThan(0.001)
 })
-
-test('revealed creatures stay intact while approaching and turning', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 960, height: 540 })
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
-  await page.getByRole('button', { name: /^Enter(?: the facility)?$/ }).click()
-  await expect(page.locator('.hud')).toBeVisible()
-  await page.evaluate(() => {
-    document.dispatchEvent(new MouseEvent('mousemove', { movementX: 950, bubbles: true }))
-  })
-  for (let round = 0; round < 2; round++) {
-    await page.keyboard.press('Space')
-    await page.waitForTimeout(330)
-    await page.screenshot({ path: testInfo.outputPath('movement-' + round + '.png') })
-    await page.waitForTimeout(320)
-  }
-  expect(errors).toEqual([])
-})

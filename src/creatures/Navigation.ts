@@ -3,21 +3,40 @@ import { walls } from '../world/Level'
 import type { GroundPoint } from '../world/Level'
 
 export const monsterRadius = 0.24
-const clearance = walls.map(({ min, max }) => ({
-  min: { x: min.x - monsterRadius, y: 0, z: min.z - monsterRadius },
-  max: { x: max.x + monsterRadius, y: 1, z: max.z + monsterRadius },
-}))
+
 const point = ({ x, z }: GroundPoint) => ({ x, y: 0.5, z })
+
+/** Clearance = walls expanded by the creature radius. Rebuilt on invalidation. */
+let clearance = buildClearance()
+
+function buildClearance() {
+  return walls.map(({ min, max }) => ({
+    min: { x: min.x - monsterRadius, y: 0, z: min.z - monsterRadius },
+    max: { x: max.x + monsterRadius, y: 1, z: max.z + monsterRadius },
+  }))
+}
 
 export function canWalk(from: GroundPoint, to: GroundPoint) {
   return !segmentBlocked(point(from), point(to), clearance)
 }
 
+/**
+ * Drop the clearance snapshot and the route graph. Call whenever the live
+ * `walls` array changes (moving doors and gates toggle their blocks).
+ * The graph is rebuilt lazily on the next routeTo call.
+ */
+export function invalidateNavigation() {
+  clearance = buildClearance()
+  links = undefined
+}
+
+// ── Grid graph ─────────────────────────────────────────────────────────────
 const step = 0.5
-const minX = -5
+// Covers the expanded west wing (to x = -11), the whole facility and forest.
+const minX = -12
 const minZ = -26
-const width = 97
-const height = 65
+const width = 116
+const height = 66
 const nodes = Array.from({ length: width * height }, (_, i) => ({
   x: minX + (i % width) * step,
   z: minZ + Math.floor(i / width) * step,
@@ -81,4 +100,37 @@ export function routeTo(from: GroundPoint, to: GroundPoint): GroundPoint[] {
   for (let node = goal; node !== start; node = parent[node]!) result.push(nodes[node]!)
   result.push(nodes[start]!)
   return result.reverse()
+}
+
+/**
+ * Path smoothing (string-pulling): drops waypoints that can be skipped with
+ * a clear line of walk, so creatures follow natural diagonals instead of
+ * zig-zagging the grid — and stop catching on grid corners.
+ */
+export function smoothRoute(from: GroundPoint, route: GroundPoint[]): GroundPoint[] {
+  if (route.length < 3) return route
+  const smoothed: GroundPoint[] = [route[0]!]
+  let anchor = from
+  let i = 0
+  while (i < route.length - 1) {
+    // Find the farthest waypoint reachable in a straight walkable line.
+    let far = i
+    for (let j = route.length - 1; j > i; j--) {
+      if (canWalk(anchor, route[j]!)) {
+        far = j
+        break
+      }
+    }
+    if (far === i) {
+      // Can't skip even the next one — commit it as the new anchor.
+      anchor = route[i]!
+      smoothed.push(route[i]!)
+      i++
+    } else {
+      anchor = route[far]!
+      smoothed.push(route[far]!)
+      i = far + 1
+    }
+  }
+  return smoothed
 }

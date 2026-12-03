@@ -1,0 +1,21 @@
+Horror Suspense — Rafael Krux
+File: horror-suspense.mp3 (unmodified, 5,600,653 bytes)
+License: Creative Commons CC0 1.0 Universal Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Original publisher: https://freepd.com/music/Horror%20Suspense.mp3
+Original FreePD service has closed. Downloaded 2026-12-02 from its independent archive:
+https://freepd.cn/music/track/horror-suspense
+https://freepd.cn/api/music/486f72726f722f486f72726f722053757370656e73652e6d7033
+
+Independent license corroboration and original-publisher provenance:
+https://commons.wikimedia.org/wiki/File:Rafael_Krux_-_Horror_Suspense.ogg
+Both track pages identify Rafael Krux and explicitly list CC0/public domain.
+The Commons upload is marked as awaiting its own external-source license review.
+
+SHA-256: D88E6965DF394FC27106FB87A2F363798B5879C1D99F12FB2A167B71DF2FE5D3
+
+HEARD uses the recording as a loop with two live filtered layers. The calm layer
+is low-passed at 650 Hz; proximity crossfades to a 6500 Hz layer. The summed
+layer gain is constant and the ambience bus threat boost is capped at 1.3x.
+If local audio loading/decoding fails, the procedural soundtrack continues.

@@ -37,19 +37,15 @@ Manual scans and footsteps favor cyan, with cooler structural and route-range va
 
 Create or resume an AudioContext from Enter or Resume. A low-gain sine sweep with shaped onset and decay provides sonar. The oscillator and its envelope disconnect on end. Engine disposal stops the loop, aborts input listeners, disconnects the resize observer, releases GPU resources, closes audio and unsubscribes store listeners. The renderer caps device pixel ratio at 1.5. The menu's scanner has a reduced-motion path.
 
-## Creature art prototype
+## Sound-driven encounters
 
-The creature prototypes use seeded points sampled from procedural meshes. Two fixed spider packs of four appear in the facility and on the northern trail. The Maw has a long split jaw, the Wraith floats on tapered strands, the Hopper balances on folded legs with a long tail, and the Shellback has layered armor and spikes. The Brute has a broad torso and long arms, the Crawler has six splayed legs, and the Stalker has thin limbs and a forked crown. Their red point material uses scene depth and distance fade. Subtle idle sway follows the simulation clock and honors reduced motion. Ambient visibility is independent of sonar during the prototype.
+MonsterModels builds eight seeded red point-cloud silhouettes. MonsterClouds places them using the simulation poses and reveals them with acoustic travel delay, line-of-sight screening and scene depth. The continuous gait keeps torso and head connected.
 
-Future hearing design intent assigns the Brute to loud sounds, the Crawler to moderate sounds and the Stalker to quieter sounds. The hearing thresholds and state transitions belong to Kiro's gameplay tasks.
+Hunters are distributed across the west laboratories, northern corridor, machinery hall, eastern service rooms and forest. Seeded rests and short patrols keep them in their own areas and exclude the training room. A shared EncounterDirector admits one responding hunter at a time, then applies a three-second release cooldown. Other hunters keep patrolling.
 
-The encounter prototype selects one authored position at a time, routes around solid geometry and uses travelled distance to animate the stride. Species difficulty governs speed and stopping distance. Site selection uses distance hysteresis. Kiro's hearing integration can replace the prototype's direct target input.
+Perception consumes the unchanged SoundEvent contract. Reach is event.radius times species sensitivity, reduced to 42 percent through solid geometry. Received intensity falls with distance. Events below the audibility threshold are ignored. Audible signals set a copied last-known sound position. Suspicion accumulates at a bounded cadence and decays in silence. The first signal produces investigation, repeated loud signals produce pursuit, and four silent seconds lead to a five-second local search and return home. Machinery attracts resting hunters but cannot refresh an ongoing investigation or pursuit.
 
-## Next milestone · sound and one creature
-
-Extend the existing event routing in GameEngine so any gameplay producer can publish a normalized event once. Process events in fixed-step order. Use actual displacement for footsteps and a source profile for intensity. Keep creature logic pure. Its inputs are simulation time, current nav state, ordered audible events and explicit close line-of-sight observations. Compute a hearing limit from event radius, distance and attenuation through solid geometry. Do not refresh the creature's last known target when sight is lost unless there is a new audible event.
-
-Build a waypoint graph from room and corridor data, then use A* with a stable tie-break on node IDs. Patrol loops a fixed route. Investigate leads to a detected origin, Search checks neighboring waypoints for a limited interval, Chase follows confirmed observations, and Return to patrol rejoins a reachable route point. Add one machinery source to demonstrate distraction. Publish creature transforms to the renderer for red returns. Derive HUD noise telemetry from the same player-generated events.
+Creature decisions use simulation time and seeded random choices. Grid routes use collision clearance and string pulling. Target updates require a heard event. The silent player's current position is never used in decision-making. The HUD receives awareness and decaying noise updates about six times per second.
 
 ## Later milestones
 

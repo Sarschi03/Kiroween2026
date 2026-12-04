@@ -147,3 +147,7 @@ The build and 77 Vitest tests passed. All 11 Chromium scenarios passed across th
 The HUD and results display five hearts. A local strike takes one heart at contact and works even when the hunter has never heard the player. A hunter already in pursuit can follow within short, unobstructed sight. The training room retains its opening protection. Navigation checks round wall corners with the same radius as movement, and closing doors account for creatures in the opening.
 
 The production build and 80 unit tests passed. The 11-scenario browser suite passed, and a separate browser run verified that approaching a quiet hunter removes exactly one heart before restart restores all five.
+
+## Microphone choice on entry
+
+The title screen asks whether to use the microphone before starting a run. Keyboard-only play is focused by default. Emitted noise appears only after the microphone begins calibrating or listening. Browser checks exercised declining, opting in, and continuing with Space after permission denial. The build, 80 unit tests and all 12 Chromium scenarios passed across the full run and a focused rerun. The voice screenshot test now calibrates while paused so the first machinery pulse cannot overlap the silence check.

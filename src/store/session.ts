@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import type { MicStatus } from '../audio/Microphone'
 import type { areaAt } from '../world/Forest'
 
-type Mode = 'title' | 'playing' | 'paused' | 'victory' | 'dead'
+type Mode = 'title' | 'microphone' | 'playing' | 'paused' | 'victory' | 'dead'
 export type RunStats = { seconds: number; scans: number; hits: number; hearts: number }
 const initialMission = 'Awakening - Use Space to scan the room'
 

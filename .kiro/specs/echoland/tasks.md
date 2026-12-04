@@ -74,3 +74,5 @@
 - [x] 18. Codex - Retune strike distance and visibility, separate the five-hunter roster and distinguish locomotion by species. Requirement 8.9.
 
 - [x] 19. Codex - Show five hearts, allow proximity strikes independently of sound detection, and align creature routing with collision. Requirements 8.1, 8.3 and 8.5.
+
+- [x] 20. Codex - Offer the microphone choice before play and hide the noise meter when microphone input is off. Requirement 8.10.

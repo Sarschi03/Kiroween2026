@@ -52,7 +52,25 @@ export default function App() {
   return (
     <div className={`stage${mode === 'title' ? '' : ' title-active'}`} data-reduced-motion={reducedMotion}>
       <canvas className="view" ref={canvas} tabIndex={mode === 'playing' ? 0 : -1} aria-label="HEARD facility viewport" />
-      {mode === 'title' && <MainMenu play={start} />}
+      {mode === 'title' && <MainMenu play={() => useSession.getState().setMode('microphone')} />}
+      {mode === 'microphone' && (
+        <main className="overlay pause microphone-choice" aria-labelledby="microphone-title">
+          <div className="pause-content">
+            <h1 id="microphone-title">Use your microphone?</h1>
+            <p>Make sound to reveal your surroundings, or press Space to scan.</p>
+            <div className="pause-actions">
+              <button className={menu.playBtn} autoFocus onClick={(event) => {
+                useSession.getState().setSettings({ micEnabled: false })
+                start(event)
+              }}>Play without microphone</button>
+              <button className={menu.playBtn} onClick={(event) => {
+                useSession.getState().setSettings({ micEnabled: true })
+                start(event)
+              }}>Use microphone</button>
+            </div>
+          </div>
+        </main>
+      )}
       {mode === 'playing' && <HUD />}
       {(mode === 'victory' || mode === 'dead') && (
         <main className="overlay pause ending" aria-labelledby="victory-title">

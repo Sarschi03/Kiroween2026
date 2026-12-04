@@ -99,3 +99,5 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 - 8.8. Both northern rooms connect to the archive. Moving laboratory equipment remains attached to its scan returns. Only the crown of the carried Core appears at bottom center. The terminal has a visible yellow square. A nearby hunter investigating a recent player sound can strike before full pursuit.
 
 - 8.9. Five distinct hunters patrol separate territories and retain spacing during pursuit. The strike is readable before contact and still requires close range, facing and unobstructed line of sight.
+
+- 8.10. Entering from the title screen offers microphone and keyboard-only play. Device permission is requested only after opt-in. The HUD hides the emitted-noise meter whenever microphone input is unavailable or off.

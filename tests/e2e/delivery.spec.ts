@@ -61,6 +61,7 @@ test('inspects the locked exit, installs KIRO Core, escapes after power-up and r
   await page.goto('/')
   await page.getByRole('button', { name: 'Enter', exact: true }).focus()
   await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
   await page.clock.runFor(250)
   const mission = page.getByLabel('Delivery objective')
   await expect(mission).toContainText('Awakening')
@@ -75,10 +76,9 @@ test('inspects the locked exit, installs KIRO Core, escapes after power-up and r
   await page.clock.runFor(250)
   await expect(mission).toContainText('Carry the KIRO Core')
 
-  // Verify a cargo broadcast and pause without advancing the simulation.
+  // Allow the first cargo broadcast, then pause without advancing the simulation.
   await page.clock.runFor(5100)
-  const meter = page.getByRole('meter', { name: 'Noise intensity' })
-  expect(Number(await meter.getAttribute('value'))).toBeGreaterThan(0.5)
+  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
   await page.clock.runFor(2000)

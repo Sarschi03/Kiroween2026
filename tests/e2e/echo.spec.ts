@@ -7,10 +7,13 @@ declare global {
   }
 }
 
-async function startWithKeyboard(page: Page) {
+async function startWithKeyboard(page: Page, useMicrophone = false) {
   await page.goto('/')
   const enter = page.getByRole('button', { name: 'Enter' })
   await enter.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Use your microphone?' })).toBeVisible()
+  if (useMicrophone) await page.getByRole('button', { name: 'Use microphone', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Delivery objective')).toBeVisible()
   await expect(page.locator('.readout')).toBeEmpty()
@@ -56,7 +59,7 @@ test('a pulse reveals the training room without an opening ambush and darkness r
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await startWithKeyboard(page)
-  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveAttribute('value', '0')
+  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveCount(0)
   const idle = await scanColors(page)
   expect(idle.monster).toBeLessThan(8)
   const darkReturns = idle.total
@@ -117,6 +120,12 @@ test('can send keyboard pulses with microphone access denied', async ({ page }) 
   await page.keyboard.press('Space')
   await expect(page.getByRole('status')).toHaveText('Pulses sent · 1')
   expect(await page.evaluate(() => window.echoMicrophoneRequests)).toBe(0)
+
+  await startWithKeyboard(page, true)
+  await expect.poll(() => page.evaluate(() => window.echoMicrophoneRequests)).toBe(1)
+  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('status')).toContainText('1')
 })
 
 test('walks from the training room to the forest and back', async ({ page }, testInfo) => {
@@ -244,7 +253,7 @@ test('starts quietly and escalates repeated signals near a hunter', async ({ pag
   await page.keyboard.press('Space')
   await page.clock.runFor(300)
   await expect(page.locator('.awareness')).toContainText('Undetected')
-  expect(Number(await page.getByRole('meter', { name: 'Noise intensity' }).getAttribute('value'))).toBeGreaterThan(0.5)
+  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveCount(0)
 
   // Reach the corridor beside the northern hunter, without sprinting.
   await page.keyboard.down('w')
@@ -281,6 +290,7 @@ test('the mouse turns the scene with pointer lock denied', async ({ page }) => {
   })
   await page.goto('/')
   await page.getByRole('button', { name: 'Enter' }).click()
+  await page.getByRole('button', { name: 'Play without microphone' }).click()
   await expect(page.getByLabel('Delivery objective')).toBeVisible()
   await expect(page.locator('.readout')).toBeEmpty()
   expect(await page.evaluate(() => document.pointerLockElement)).toBeNull()
@@ -310,13 +320,15 @@ test('holds the voice reveal during sustained speech and pulses once for a short
     }
     AnalyserNode.prototype.getFloatTimeDomainData = (buffer) => buffer.fill(input.rms)
   })
-  await startWithKeyboard(page)
+  await startWithKeyboard(page, true)
+  // Calibrate while paused so the machinery cycle does not overlap this scan check.
   await page.keyboard.press('Escape')
-  await page.getByRole('checkbox', { name: /voice input/i }).check()
   await page.clock.runFor(950)
   await expect(page.getByRole('meter', { name: 'Microphone input level' })).toHaveAttribute('value', '0')
   await page.getByRole('button', { name: 'Resume' }).focus()
   await page.keyboard.press('Enter')
+  const emitted = page.getByRole('meter', { name: 'Noise intensity' })
+  await expect(emitted).toHaveAttribute('value', '0')
   const sound = (level: number) => page.evaluate((detail) => {
     window.dispatchEvent(new CustomEvent('mock-voice', { detail }))
   }, level)
@@ -333,6 +345,7 @@ test('holds the voice reveal during sustained speech and pulses once for a short
   await sound(0.06)
   await page.clock.runFor(700)
   expect(await level()).toBeGreaterThan(quietLevel)
+  expect(Number(await emitted.getAttribute('value'))).toBeGreaterThan(0.5)
   expect((await scanColors(page)).total).toBeGreaterThan(100)
   await page.clock.runFor(1800)
   expect((await scanColors(page)).total).toBeGreaterThan(100)

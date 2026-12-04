@@ -13,6 +13,7 @@ test('loads the ambient recording after entry and renders a machinery cycle with
   const enter = page.getByRole('button', { name: /^Enter(?: the facility)?$/ })
   await enter.focus()
   await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
   await expect(page.getByLabel('Delivery objective')).toBeVisible()
   await expect(page.locator('.readout')).toBeEmpty()
   expect((await music).ok()).toBe(true)

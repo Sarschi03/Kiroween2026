@@ -7,6 +7,7 @@ export function HUD() {
   const pulseCount = useSession((state) => state.pulseCount)
   const area = useSession((state) => state.area)
   const micEnabled = useSession((state) => state.micEnabled)
+  const micStatus = useSession((state) => state.micStatus)
   const awareness = useSession((state) => state.awareness)
   const noise = useSession((state) => state.noise)
   const hearts = useSession((state) => state.hearts)
@@ -35,7 +36,8 @@ export function HUD() {
           {Array.from({ length: maxHearts }, (_, index) =>
             <span key={index} aria-hidden="true" data-filled={index < hearts}>?</span>)}
         </div>
-        <label>Emitted noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>
+        {micEnabled && (micStatus === 'listening' || micStatus === 'calibrating') &&
+          <label>Emitted noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>}
         {micEnabled && <MicLevel />}
       </div>
       <Minimap />

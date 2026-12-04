@@ -1,8 +1,8 @@
 # ECHO development log
 
-## 2026-11-26 · Codex · vertical slice
+## 2026-11-26 · vertical slice
 
-Codex created the requirements, technical design and prioritized checklist, then used the vertical-slice scope to keep creature AI, full objectives and microphone capture out of production code. Shared steering and AGENTS.md describe the same rules. The three Kiro agent profiles and four native v1 hooks are configured. The hook JSON, a representative path matcher and all agent resource links were checked locally. No Kiro session ran for this milestone. Kiro config discovery, hook execution and agent behavior still need to be checked in a working client.
+The requirements, technical design and prioritized checklist defined a vertical slice that kept creature AI, full objectives and microphone capture out of production code. Shared steering and AGENTS.md describe the same rules. The three Kiro agent profiles and four native v1 hooks are configured. The hook JSON, a representative path matcher and all agent resource links were checked locally. No Kiro session ran for this milestone. Kiro config discovery, hook execution and agent behavior still need to be checked in a working client.
 
 The room and corridor share procedural geometry with collision and acoustic occlusion. The first browser run verified visibility and keyboard flow, but Chromium rejected the permission descriptor used by the test harness. The test now serves the page with microphone access blocked by Permissions Policy and verifies the browser reports denial and the game makes zero capture requests.
 
@@ -23,15 +23,15 @@ The room and corridor share procedural geometry with collision and acoustic occl
 
 ### Next milestone
 
-Task 6 adds an ordered sound-event contract and displacement-based footsteps. Task 7 adds deterministic creature hearing and waypoint navigation against that contract. Then add one machinery distraction and confirm players can use sound, cover and quiet movement to evade the creature before expanding the level. See the [collaboration plan](collaboration-plan.md) for the Codex/Kiro split.
+Task 6 adds an ordered sound-event contract and displacement-based footsteps. Task 7 adds deterministic creature hearing and waypoint navigation against that contract. Then add one machinery distraction and confirm players can use sound, cover and quiet movement to evade the creature before expanding the level. See the [collaboration plan](collaboration-plan.md) for the workflow.
 
-## 2026-11-26 · Codex · forest and scan palette
+## 2026-11-26 · forest and scan palette
 
 Adapted the user's visual reference into cobalt structural returns, green foliage accents and a trail that shifts from warm to cool with pulse distance. Extended the corridor to a forest with a fork, reconnecting trails and a clearing. Forest points are deterministic, and spatial cells restrict pulse sampling. Keeping the ceiling indoors preserves the open canopy outside. An early browser run caught the doorway frame pinching the route at the wall, so the jambs now stay outside the corridor clearance.
 
 The production build, 10 Vitest tests and 4 Playwright tests passed on Windows. Unit tests cover both branches, clearing access, wall-side doorway clearance, the forest boundary and trunk occlusion. The browser test leaves and re-enters the building using keys and verifies blue, warm and green points in the rendered exterior scan. The existing bundle-size warning remains. Desktop GPU frame timings and a hardware playtest are still open. No Kiro session ran for this update.
 
-## 2026-11-26 · Codex · organic scan returns
+## 2026-11-26 · organic scan returns
 
 Replaced structured sample positions with seeded, area-weighted face and triangle sampling. A low-frequency density field produces clusters and gaps. Continuous wall faces are joined for sampling, while actual edges receive more points. Trunks and foliage use triangulated procedural surfaces. A small inset offsets box and floor returns from the depth geometry.
 
@@ -41,31 +41,31 @@ The production build, 13 Vitest tests and 4 Playwright tests passed. The sampler
 
 Follow-up tuning on task 5.2 increased local density contrast and gave about one in ten points a larger sprite. The build, 13 unit tests and 4 browser tests passed.
 
-## 2026-11-27 · Codex · creature art prototypes
+## 2026-11-27 · creature art prototypes
 
 Added three seeded red point-cloud silhouettes with fixed placements. The Brute appears in the facility, the Crawler on the forest trail and the Stalker near the clearing. The creatures use depth occlusion and idle sway with reduced-motion support. They are visible without pulses. Hearing thresholds, movement, collision and attacks remain deferred. The proposed sensitivity order from least to most sensitive is Brute, Crawler, Stalker.
 
 The production build, 16 Vitest tests and four Playwright tests passed. The unit suite checks each model's dimensions and seeded reproducibility. Browser tests check the Brute and Crawler before any pulse. The bundle-size warning remains. No Kiro session ran for this update.
 
-## 2026-11-27 · Codex · spider packs and new silhouettes
+## 2026-11-27 · spider packs and new silhouettes
 
 Added two authored packs of four spiders and four new point-cloud designs covering the forest trail branches and clearing. The spiders have seeded poses and pack IDs for future coordination. The existing visuals-only behavior applies to every new creature.
 
 The production build, 22 Vitest tests and four Playwright tests passed. Unit tests verify all eight silhouettes and both pack placements. The browser capture shows the facility spiders alongside the Brute.
 
-## 2026-11-27 · Codex · walking encounters
+## 2026-11-27 · walking encounters
 
 Added one-at-a-time encounters, four difficulty tiers, collision-aware pursuit and distance-driven walking animation. The build, 25 Vitest tests and four Playwright tests passed. Hearing and attack behavior are still separate.
 
-## 2026-11-27 · Kiro and Codex · acoustic wavefronts
+## 2026-11-27 · Kiro · acoustic wavefronts
 
-Kiro ran under Claude Sonnet 4.5 and implemented displacement-based footsteps and periodic machinery emitters against SoundEvent. Codex integrated the renderer, fixed mutable-position snapshots and moved the machinery source outside its cabinet so the occlusion test can see it. The amber control panel now emits through the same event path when activated with E.
+Kiro ran under Claude Sonnet 4.5 and implemented displacement-based footsteps and periodic machinery emitters against SoundEvent. The renderer integration fixed mutable-position snapshots and moved the machinery source outside its cabinet so the occlusion test can see it. The amber control panel now emits through the same event path when activated with E.
 
 The GPU evaluates a spherical crest and fading trail, combines overlapping returns with bounded blending and retains a few dim points longer. The scan pool gives manual pulses priority under load. Per-cell blocker filtering reduces repeated intersection work for frequent footsteps. Headless Chromium was used after T3 preview snapshots timed out twice. The existing bundle-size warning remains. Hardware GPU frame times remain unmeasured.
 
 Final verification passed the production build, 45 Vitest tests and five Playwright tests. A 45-frame manual-wave sample at 960 × 540 reported 16.7 ms median and 16.7 ms p95 in headless Chromium. The browser captures showed cyan surfaces, amber panel returns and red creatures against black.
 
-## 2026-12-03 · Codex · connected monster deformation
+## 2026-12-03 · connected monster deformation
 
 The monster shader classified every vertex by the sign of its local X coordinate. Opposing arm stretch and shoulder motion were applied to the chest and head on either side of that discontinuity. This opened a visible vertical seam through the body, even when idle.
 
@@ -75,7 +75,7 @@ A WebGL transform-feedback regression test runs the actual vertex shader through
 
 The complete browser run passed 7 of 10 tests, including both new movement checks. Three existing scenarios failed in the current working tree: the scripted forest route did not reach its expected area label, a rear reveal pixel check did not find its expected monster, and a generic canvas locator matched both the viewport and minimap. Those scenarios need separate follow-up. The movement fix is limited to the vertex shader and regression tests.
 
-## 2026-12-03 · Codex · stealth encounter pacing
+## 2026-12-03 · stealth encounter pacing
 
 Moved hunters out of the training room into the west laboratories, northern corridor, machinery hall, service rooms and forest. All authored placements are simulated, with seeded local patrols and an eight-to-thirteen-second initial rest. Quiet patrols avoid the opening and remain within two meters of home.
 
@@ -87,12 +87,12 @@ The existing pending local work on the expanded map, microphone and audio remain
 
 Final verification passed the strict production build, all 56 Vitest tests and all nine Playwright scenarios. The browser exercised the quiet opening, opening the sound-operated drawbridge, investigation, repeated-signal pursuit and loss of pursuit after silence. The forest round trip and pointer-lock fallback scenarios now pass. The published build also includes the previously pending map, microphone, ambient audio and menu integration required by the current runtime.
 
-## 2026-12-03 � Roaming patrol posts (Codex)
+## 2026-12-03 ? Roaming patrol posts
 Hunters now visit shuffled authored posts across their territories, rest between trips and select a seeded starting post per run. Routes preserve the safe opening and use existing collision-aware navigation. Same seed and inputs remain replayable. Verified 58 unit/property tests, production build and all 9 Playwright scenarios. Kiro hooks were not executed in this session.
 
-## 2026-12-03 � Carry the Kiro signal (Codex)
+## 2026-12-03 ? Carry the Kiro signal
 
-Implemented requirements 7.1�7.3. The training-room Kiro ghost uses the official vector outline with seeded surface sampling and eye holes. E picks it up with reach and occlusion checks. It follows the camera while carried. An amber extraction ring in the forest clearing, distance/bearing guidance, a signal countdown, delivery victory and restart complete the objective.
+Implemented requirements 7.1?7.3. The training-room Kiro ghost uses the official vector outline with seeded surface sampling and eye holes. E picks it up with reach and occlusion checks. It follows the camera while carried. An amber extraction ring in the forest clearing, distance/bearing guidance, a signal countdown, delivery victory and restart complete the objective.
 
 The cargo source extends the existing SoundEvent discriminator. Its normalized event reaches the same renderer, procedural sonar and encounter director. Five seconds after pickup and every 6.5 seconds thereafter, it broadcasts the carrier's current location. Simulation time freezes the schedule during pause. Completion stops future emissions and releases live input/audio/microphone sources. The existing one-responder cap and occluded hearing remain in effect.
 
@@ -104,8 +104,8 @@ Browser regression follow-up: the scripted hearing scenario now supplies a fixed
 
 Final verification: `npm test` passed all 64 unit/property tests. `npm run build` passed with the existing bundle-size advisory. All 11 Playwright scenarios passed across the regression run and focused reruns. This includes pickup/broadcast/pause/reset, the complete keyboard delivery route and victory/restart, dark-scene scanning, ordinary controls, microphone denial, forest travel, panel returns, seeded hearing escalation and loss of pursuit, mouse look, monster deformation and ambient audio. The final focused hearing rerun passed in 48.2 seconds. Browser runs used one worker with Chromium software rendering. No ordinary-desktop frame-rate benchmark was performed.
 
-## 2026-12-04 � Irregular Kiro screams (Codex)
-Replaced the repeating 6.5-second delay with a fresh random 4�9-second delay after each broadcast. The first warning remains five seconds after pickup. Randomness is injectable for repeatable unit tests. The carried logo now flashes from the recorded emission timestamp rather than inferring it from a fixed interval. Sound events and monster hearing use the existing path. Verified 65 unit/property tests, production build and the focused Playwright pickup/broadcast/pause/reset scenario. The existing bundle-size advisory remains. Started Vite on port 5173. No Kiro hook execution is claimed.
+## 2026-12-04 ? Irregular Kiro screams
+Replaced the repeating 6.5-second delay with a fresh random 4?9-second delay after each broadcast. The first warning remains five seconds after pickup. Randomness is injectable for repeatable unit tests. The carried logo now flashes from the recorded emission timestamp rather than inferring it from a fixed interval. Sound events and monster hearing use the existing path. Verified 65 unit/property tests, production build and the focused Playwright pickup/broadcast/pause/reset scenario. The existing bundle-size advisory remains. Started Vite on port 5173. No Kiro hook execution is claimed.
 
 ## 2026-12-04 - Emergency escape and voice holds
 The west labs now hold the KIRO Core. Inspecting the unpowered hatch reveals the objective. Install the Core at the forest terminal, wait out the 15-second power-up and return to the hatch to win. A red map dot tracks the active objective. Death and victory show time, pulses, hits and health. Discovery, retrieval and escape timings are pacing targets. Full playthrough durations and difficulty still need human playtesting.
@@ -114,11 +114,11 @@ The first 30 simulation seconds are protected. Weak movement and voice travel le
 
 Voice analysis uses a higher threshold, ambient calibration and noise suppression. Sustained voice holds a renderer scan and reports sound to AI at a slower cadence. Short sounds emit one wave after release. A deterministic browser microphone fixture verified both visual behaviors. Hardware microphone sensitivity still varies by device.
 
-Verification passed the production build and 69 unit/property tests. All 11 current browser scenarios passed across the regression run and focused reruns. The initial scripted escape return caught on forest collision geometry, so the browser route now corrects fixed-step rounding against the visible map marker. The complete keyboard route then passed through victory and restart. T3 offered no reasoning effort setting for Kiro, and the approved Sonnet 4.5 delegation failed before execution due to Kiro's monthly quota. Codex implemented the changes.
+Verification passed the production build and 69 unit/property tests. All 11 current browser scenarios passed across the regression run and focused reruns. The initial scripted escape return caught on forest collision geometry, so the browser route now corrects fixed-step rounding against the visible map marker. The complete keyboard route then passed through victory and restart. T3 offered no reasoning effort setting for Kiro, and the approved Sonnet 4.5 delegation failed before execution due to Kiro's monthly quota.
 
 ## 2026-12-04 - Creature movement, voice levels and menus
 
-Codex implemented task 16. The T3 Kiro Sonnet 4.5 task ended before execution at the account's monthly quota. The registered Kiro options exposed mode selection only.
+The T3 Kiro Sonnet 4.5 task ended before execution at the account's monthly quota. The registered Kiro options exposed mode selection only.
 
 The updated simulation eases movement through turns, plants the creature during a strike and checks its target at contact. Unit tests cover a hit and a dodge with identical starting conditions. WebGL checks exercise deformation across the body centreline and forward extension at impact. A visual inspection of the brute and spider in four successive poses confirmed the distinct shoulder strike and low pounce. Overlapping scans now preserve an existing creature return until the next wave arrives.
 

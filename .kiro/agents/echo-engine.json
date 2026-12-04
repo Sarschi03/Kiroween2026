@@ -13,5 +13,5 @@
     "file://./.kiro/specs/echoland/tasks.md",
     "file://./docs/collaboration-plan.md"
   ],
-  "prompt": "Own the assigned engine, creature or world spec task. Respect Codex-owned event integration boundaries. Preserve deterministic input and update order, add invariant coverage and report test evidence."
+  "prompt": "Own the assigned engine, creature or world spec task. Respect the shared sound-event integration boundaries. Preserve deterministic input and update order, add invariant coverage and report test evidence."
 }

@@ -4,7 +4,7 @@ ECHO is a first-person echolocation horror game for Kiroween 2026. Sound tempora
 
 ## Shared sources
 
-Read [requirements](.kiro/specs/echoland/requirements.md), [technical design](.kiro/specs/echoland/design.md) and [implementation tasks](.kiro/specs/echoland/tasks.md) before editing. [The collaboration plan](docs/collaboration-plan.md) defines task owners, boundaries and models. Kiro and Codex use the same task IDs and [development log](docs/kiro-development-log.md).
+Read [requirements](.kiro/specs/echoland/requirements.md), [technical design](.kiro/specs/echoland/design.md) and [implementation tasks](.kiro/specs/echoland/tasks.md) before editing. [The collaboration plan](docs/collaboration-plan.md) defines task owners, boundaries and models. Use the same task IDs and the [development log](docs/kiro-development-log.md).
 
 ## Architecture and conventions
 

@@ -34,7 +34,7 @@ export function HUD() {
         <div className="hearts" role="meter" aria-label="Hearts" aria-valuemin={0} aria-valuemax={maxHearts}
           aria-valuenow={hearts} aria-valuetext={`${hearts} of ${maxHearts} hearts`}>
           {Array.from({ length: maxHearts }, (_, index) =>
-            <span key={index} aria-hidden="true" data-filled={index < hearts}>?</span>)}
+            <span key={index} aria-hidden="true" data-filled={index < hearts}>&hearts;</span>)}
         </div>
         {micEnabled && (micStatus === 'listening' || micStatus === 'calibrating') &&
           <label>Emitted noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>}

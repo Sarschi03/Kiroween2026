@@ -259,7 +259,7 @@ export class GameEngine {
       ? 'Exit unlocked - Press E to escape' : `Escape through the emergency hatch - ${distance} m ${direction}`
     if (carrying) return withinReach(player, target)
       ? 'Power terminal - Press E to install the KIRO Core'
-      : `Carry the KIRO Core to the forest terminal - ${distance} m ${direction}`
+      : `Carry the KIRO Core to the forest terminal (yellow square) - ${distance} m ${direction}`
     return withinReach(player, target)
       ? 'Exit has no power - Press E to take the KIRO Core'
       : `Exit has no power - Find the KIRO Core in the west labs - ${distance} m ${direction}`

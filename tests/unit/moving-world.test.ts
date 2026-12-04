@@ -31,6 +31,19 @@ describe('expanded facility and moving machinery', () => {
     }
   })
 
+  it('links the archive to both northern rooms and moves the carriage along its bed', () => {
+    for (const x of [-6, 2]) {
+      const end = moveWithCollision({ x, z: -20 }, { x: 0, z: -4 }, 0.27, walls)
+      expect(end.z).toBeCloseTo(-24)
+    }
+    machinery = new MovingObjects(() => {})
+    const carriage = machinery.group.getObjectByName('specimen-carriage')!
+    const start = carriage.position.clone()
+    advance(1)
+    expect(Math.abs(carriage.position.x - start.x)).toBeGreaterThan(0.25)
+    expect(carriage.position.y).toBe(start.y)
+  })
+
   it('blocks a gate until a nearby loud sound opens it and restores it afterwards', () => {
     const sounds: SoundEvent[] = []
     machinery = new MovingObjects((event) => sounds.push(event))

@@ -57,7 +57,7 @@ export class EncounterDirector {
 
   private attackerAt(player: Point) {
     const creature = this.responder
-    if (!creature || !this.playerSignal || creature.state !== 'chase') return
+    if (!creature || !this.playerSignal || !creature.responding) return
     const { x, z } = creature.pose
     if (Math.hypot(x - player.x, z - player.z) > creature.profile.reach) return
     if (!segmentBlocked({ x, y: 0.75, z }, player, occluders)) return creature

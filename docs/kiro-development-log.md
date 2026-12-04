@@ -126,3 +126,12 @@ The recognition threshold above the calibrated floor changed from 0.008 to 0.006
 
 Inspected the pause and caught layouts at 960 by 540 and compared their button styles with the Enter button in Chromium.
 Final verification passed the production build, all 72 Vitest tests and all 11 Chromium Playwright scenarios in one run. Vite reported the existing bundle-size advisory.
+
+## 2026-12-04 - Archive and Core delivery
+
+The archive connects to both northern rooms, and the western maintenance passage links the laboratories to the machinery hall. The hopper patrol moved into the archive. Two reciprocating presses and a specimen carriage use the existing moving-surface renderer. The carried Core is positioned relative to the camera field of view. A yellow square identifies the terminal.
+
+An investigating responder previously needed full pursuit before starting a strike. It now has a contact opportunity while the sound is fresh. Reach, cover, facing, recovery and the protected opening still apply. Gait adds knee flexion, lateral leg articulation and arm lift. Strike poses include a raised lead limb, rake and recoil.
+
+The 1600 by 900 thumbnail uses a Chromium capture from a keyboard-driven run in the west laboratory. The source frame and the version with HEARD and Sound is your only light. are saved separately. The HUD was hidden during capture. No generated scene elements were used.
+Verified the production build, all 74 unit/property tests and all 11 Chromium scenarios. The keyboard delivery route reached victory. A separate projection check measured the carried crown in the bottom 10.5 percent of the viewport and verified the visible yellow socket. Browser testing found a carriage emission during construction, corrected by starting sound emission on the first advancing simulation step.

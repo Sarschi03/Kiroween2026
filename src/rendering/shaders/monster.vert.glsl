@@ -34,6 +34,9 @@ void main() {
     pose.y += moving * leg * 0.13 * lift * lift;
     pose.x += moving * torso * 0.045 * weightShift;
     pose.y -= moving * torso * 0.045 * cos(gait) * cos(gait);
+    float knee = outerLimb * smoothstep(0.12, 0.5, position.y) * (1.0 - smoothstep(0.55, 1.1, position.y));
+    pose.z += moving * knee * 0.15 * lift;
+    pose.y += moving * arm * 0.07 * max(-swing, 0.0);
     float twist = moving * 0.10 * weightShift * torso;
     pose.xz = mat2(cos(twist), -sin(twist), sin(twist), cos(twist)) * pose.xz;
   } else if (form < 1.5) {
@@ -42,6 +45,8 @@ void main() {
     float extension = legPhase > 0.0 ? smoothstep(0.19, 0.63, abs(position.x))
       * (1.0 - smoothstep(0.35, 0.75, position.y)) : 0.0;
     float raised = max(0.0, cos(phase));
+    float knee = smoothstep(0.2, 0.46, abs(position.x)) * (1.0 - smoothstep(0.48, 0.8, abs(position.x)));
+    if (legPhase > 0.0) pose.x += moving * sign(position.x) * knee * 0.07 * raised;
     pose.z += moving * extension * 0.14 * sin(phase);
     pose.y += moving * extension * 0.095 * raised * raised;
     pose.y += moving * (1.0 - extension) * 0.018 * sin(2.0 * stride * 10.0);
@@ -68,7 +73,10 @@ void main() {
   float extension = (0.32 * support + 0.30 * lead) * motion;
   pose.z += extension * (thrust - 0.46 * brace);
   pose.y += motion * support * (0.08 * thrust - 0.12 * brace);
-  pose.x -= motion * lead * 0.14 * thrust;
+  float recovery = sin(3.14159 * smoothstep(contact, 1.0, attack));
+  float rake = motion * lead * (0.25 * brace - 0.34 * thrust + 0.08 * recovery);
+  pose.x += rake;
+  pose.y += motion * lead * (0.25 * brace - 0.10 * recovery);
   if (form == 2.0) pose.y += motion * 0.19 * thrust;
 
   vec4 viewPosition = modelViewMatrix * vec4(pose, 1.0);

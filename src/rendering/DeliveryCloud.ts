@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, Points, ShaderMaterial, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, Points, ShaderMaterial, Vector3 } from 'three'
 import type { PerspectiveCamera } from 'three'
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js'
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
@@ -61,6 +61,13 @@ export class DeliveryCloud {
   private readonly logo = new Points(ghostGeometry(), this.material('#BA91FF'))
   private readonly dock: Points<BufferGeometry, ShaderMaterial>
   private readonly exit: Points<BufferGeometry, ShaderMaterial>
+  private readonly socket = new LineLoop(
+    new BufferGeometry().setFromPoints([
+      new Vector3(-0.45, -0.45, 0), new Vector3(0.45, -0.45, 0),
+      new Vector3(0.45, 0.45, 0), new Vector3(-0.45, 0.45, 0),
+    ]),
+    new LineBasicMaterial({ color: '#ffeb49' }),
+  )
   private readonly offset = new Vector3()
   private returns: { arrival: number; end: number }[] = []
 
@@ -76,13 +83,21 @@ export class DeliveryCloud {
     }
     const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(points), 3))
       .setAttribute('grain', new BufferAttribute(new Float32Array(grains), 1))
-    this.dock = new Points(geometry, this.material('#FFBA49'))
+    const square = geometry.clone()
+    const vertices = square.getAttribute('position')
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), z = vertices.getZ(i)
+      const scale = Math.hypot(x, z) / Math.max(Math.abs(x), Math.abs(z))
+      vertices.setXYZ(i, x * scale, vertices.getY(i), z * scale)
+    }
+    this.dock = new Points(square, this.material('#FFED47'))
     this.dock.position.set(logoDestination.x, 0.08, logoDestination.z)
     this.exit = new Points(geometry, this.material('#f0efed'))
     this.exit.scale.setScalar(0.55)
     this.exit.position.set(emergencyExit.x - 0.12, emergencyExit.y, emergencyExit.z)
     this.exit.rotation.z = Math.PI / 2
-    this.group.add(this.logo, this.dock, this.exit)
+    this.socket.position.set(logoDestination.x, 1, logoDestination.z)
+    this.group.add(this.logo, this.dock, this.exit, this.socket)
   }
 
   private material(color: string) {
@@ -107,9 +122,9 @@ export class DeliveryCloud {
     this.exit.material.uniforms.light!.value = Math.max(0, 1 - exitDistance / 4) * 0.8
     this.logo.quaternion.copy(camera.quaternion)
     if (status === 'carrying') {
-      this.offset.set(0.36, -0.28, -0.9).applyQuaternion(camera.quaternion).add(camera.position)
+      this.offset.set(0, -0.9 * Math.tan(camera.fov * Math.PI / 360) - 0.13, -0.9).applyQuaternion(camera.quaternion).add(camera.position)
       this.logo.position.copy(this.offset)
-      this.logo.scale.setScalar(0.36)
+      this.logo.scale.setScalar(0.56)
       const flash = Math.max(0, 1 - (now - lastSignal) / 0.5)
       this.logo.material.uniforms.light!.value = 0.5 + flash * 0.5
     } else {
@@ -119,10 +134,15 @@ export class DeliveryCloud {
         : Math.max(0, ...this.returns.map((pulse) => now < pulse.arrival ? 0 : Math.min(1, (pulse.end - now) / 1.4)))
     }
     const distance = camera.position.distanceTo(this.dock.position)
-    this.dock.material.uniforms.light!.value = status === 'carrying' && distance < 10 ? Math.max(0, 0.65 * (1 - distance / 10)) : 0
+    this.socket.visible = status === 'carrying' && distance < 25
+    this.socket.quaternion.copy(camera.quaternion)
+    this.dock.material.uniforms.light!.value = status === 'carrying' ? Math.min(1, Math.max(0, (25 - distance) / 8)) : 0
   }
 
   dispose() {
+    this.socket.geometry.dispose()
+    this.socket.material.dispose()
+    this.exit.geometry.dispose()
     this.exit.material.dispose()
     for (const object of [this.logo, this.dock]) {
       object.geometry.dispose()

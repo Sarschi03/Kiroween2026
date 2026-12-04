@@ -75,6 +75,14 @@ describe('sound-driven encounters', () => {
     }
   })
 
+  it('lets an investigating hunter strike a nearby sound source before a full pursuit', () => {
+    const director = new EncounterDirector()
+    director.hear(pulse(0))
+    expect(director.creatures[0]!.state).toBe('investigate')
+    const hits = Array.from({ length: 60 }, () => director.update(1 / 60, false, point)).filter(Boolean)
+    expect(hits).toHaveLength(1)
+  })
+
   it.each([false, true])('telegraphs one strike and checks contact again after a dodge (%s)', (dodge) => {
     const director = new EncounterDirector()
     director.hear(pulse(0))

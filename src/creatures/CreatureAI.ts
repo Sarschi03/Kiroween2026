@@ -70,7 +70,7 @@ export class CreatureAI {
   }
 
   beginStrike(target: GroundPoint) {
-    if (this.state !== 'chase' || this.elapsed < this.nextStrike) return
+    if (!this.responding || this.elapsed - this.lastHeardAt > soundMemory || this.elapsed < this.nextStrike) return
     this.strikeStarted = this.elapsed
     this.nextStrike = this.elapsed + this.strikeDuration + 0.65
     this.strikeHeading = Math.atan2(target.x - this.pose.x, target.z - this.pose.z)

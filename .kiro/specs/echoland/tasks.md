@@ -68,3 +68,5 @@
 - [x] 15. Codex - Complete the two-way facility and forest escape, health, threat pacing, sparse voice waves or held reveal, and the neutral objective HUD. Requirements 8.1 to 8.4.
 
 - [x] 16. Codex - Animate and time contact attacks, blend creature gaits through turns, expose live microphone input and refine pause, ending and HUD typography. Requirements 8.5 to 8.7.
+
+- [x] 17. Codex - Expand the indoor route, animate laboratory equipment, improve close-range attacks and mark the Core socket. Requirement 8.8.

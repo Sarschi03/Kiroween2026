@@ -12,6 +12,9 @@ import { seededRandom } from './Forest'
 import { occluders, walls, type Block, type Point } from './Level'
 
 export const movingObjectDefinitions = [
+  { id: 'specimen-carriage', kind: 'carriage', x: -1.6, z: -26.4, width: 0.8, height: 0.5, depth: 0.65 },
+  { id: 'archive-press', kind: 'press', x: -7.5, z: -24, width: 1.1, height: 0.65, depth: 0.85 },
+  { id: 'lab-press', kind: 'press', x: -8.5, z: -4, width: 0.88, height: 0.58, depth: 0.78 },
   { id: 'service-slider', kind: 'slider', x: 6, z: -6, width: 1.94, height: 2.45, depth: 0.18 },
   { id: 'laboratory-gate', kind: 'gate', x: -3, z: -6, width: 0.18, height: 2.5, depth: 1.94 },
   { id: 'research-gate', kind: 'gate', x: -3, z: -16, width: 0.18, height: 2.5, depth: 1.94 },
@@ -50,6 +53,7 @@ export class MovingObjects {
     movingObjectDefinitions.forEach((definition, object) => {
       const { x, z, width, height, depth, kind } = definition
       const pivot = new Group()
+      pivot.name = definition.id
       pivot.position.set(x, 0, z)
       const mesh = new Mesh(new BoxGeometry(width, height, depth), this.depthMaterial)
       mesh.position.set(0, height / 2, kind === 'bridge' ? -depth / 2 : 0)
@@ -140,8 +144,10 @@ export class MovingObjects {
       const target = object.hold > 0 || cycleOpen || occupied ? 1 : 0
       const previous = object.progress
       object.progress += Math.sign(target - previous) * Math.min(Math.abs(target - previous), dt / (kind === 'bridge' ? 2.4 : 1.5))
+      if (kind === 'press' || kind === 'carriage') object.progress = 0.5 + 0.5 * Math.sin(this.clock * 0.85 + x)
       moved ||= previous !== object.progress
       if (kind === 'bridge') object.pivot.rotation.x = (1 - object.progress) * Math.PI / 2
+      else if (kind === 'carriage') object.pivot.position.set(x + (object.progress - 0.5) * 2.8, 0.61, z)
       else object.pivot.position.y = object.progress * (height + 0.2)
       object.pivot.updateMatrixWorld(true)
       if (!object.occluder || previous !== object.progress) {
@@ -154,7 +160,7 @@ export class MovingObjects {
         occluders.push(object.occluder)
         removeBlock(walls, object.collision)
         object.collision = undefined
-        if (object.progress < 0.96) {
+        if (kind !== 'carriage' && (kind === 'press' || object.progress < 0.96)) {
           const width = object.definition.width
           const depth = kind === 'bridge' ? 0.2 : object.definition.depth
           object.collision = {
@@ -164,7 +170,7 @@ export class MovingObjects {
           walls.push(object.collision)
         }
       }
-      if (previous !== object.progress && this.clock - object.lastSound >= 0.9) {
+      if (dt > 0 && ((kind !== 'press' && kind !== 'carriage') || object.progress < 0.03) && previous !== object.progress && this.clock - object.lastSound >= 0.9) {
         object.lastSound = this.clock
         this.publish(createSoundEvent({ x, y: 1, z }, 0.42, 'machinery', this.clock))
       }

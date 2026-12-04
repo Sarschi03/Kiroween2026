@@ -34,9 +34,9 @@ export function invalidateNavigation() {
 const step = 0.5
 // Covers the expanded west wing (to x = -11), the whole facility and forest.
 const minX = -12
-const minZ = -26
+const minZ = -28
 const width = 116
-const height = 66
+const height = 70
 const nodes = Array.from({ length: width * height }, (_, i) => ({
   x: minX + (i % width) * step,
   z: minZ + Math.floor(i / width) * step,

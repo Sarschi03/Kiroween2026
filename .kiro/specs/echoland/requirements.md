@@ -95,3 +95,5 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 - 8.5. Pursuing creatures must telegraph a strike, check reach, facing and line of sight at impact, and deal damage at most once per swing. Their visible gait must follow displacement, with a reduced-motion option.
 - 8.6. A player enabling voice can check the calibrated microphone level in settings and during play. A quiet room shows zero, a louder voice raises the reading, and a short sound registers before the next sustained scan.
 - 8.7. Pause and ending screens use the title button style with a separate action row. The indoor area label and redundant opening pulse prompt are hidden.
+
+- 8.8. Both northern rooms connect to the archive. Moving laboratory equipment remains attached to its scan returns. Only the crown of the carried Core appears at bottom center. The terminal has a visible yellow square. A nearby hunter investigating a recent player sound can strike before full pursuit.

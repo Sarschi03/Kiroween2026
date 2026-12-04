@@ -234,6 +234,12 @@ test('starts quietly and escalates repeated signals near a hunter', async ({ pag
   // The bridge first opens and stops attenuating the signal. Then the hunter can hear it.
   expect(observed.has('Sound investigated')).toBe(true)
   expect(observed.has('Pursuit')).toBe(true)
+  // Break contact before falling silent. Staying in striking range can be fatal.
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('s')
+  await page.clock.runFor(2200)
+  await page.keyboard.up('s')
+  await page.keyboard.up('Shift')
   await page.clock.runFor(12_000)
   await expect(page.locator('.awareness')).not.toContainText('Pursuit')
 })

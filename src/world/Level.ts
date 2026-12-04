@@ -17,6 +17,10 @@ for (let x = 1; x <= 3; x++) tiles.push({ x, z: -5 })
 
 // Branches preserve the training room and its original corridor/turn.
 const wings = [
+  { minX: -5, maxX: 2, minZ: -13, maxZ: -12 }, // specimen archive and loading bay
+  { minX: -3, maxX: -3, minZ: -11, maxZ: -11 },
+  { minX: 1, maxX: 1, minZ: -11, maxZ: -11 },
+  { minX: -5, maxX: -5, minZ: -9, maxZ: -6 }, // west maintenance passage
   { minX: -5, maxX: -2, minZ: -5, maxZ: -2 }, // west laboratories
   { minX: -4, maxX: -2, minZ: -10, maxZ: -7 }, // machinery hall
   { minX: 1, maxX: 3, minZ: -10, maxZ: -8 }, // northern research rooms
@@ -76,6 +80,11 @@ export const buildingWalls: readonly Block[] = [
     .map((direction) => exposedWall(tile, direction))),
   block(-2.6, 1.4, 1.15, 2.1, 2.35),
   controlPanelBlock,
+  block(-1.6, -26.4, 3.8, 0.7, 0.6), // specimen conveyor bed
+  block(-9.8, -24.8, 0.9, 2.8, 2.4),
+  block(-6.5, -26.4, 2.2, 0.7, 1.15),
+  block(3.9, -24.8, 0.8, 2.6, 2.1),
+  block(-10.2, -8.7, 0.65, 1.8, 1.2),
 ]
 
 export const doorJambs = exteriorDoors.flatMap((door) => [

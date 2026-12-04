@@ -17,5 +17,6 @@ export const pulseStyle = {
   microphone: { fade: 1.40, edge: 0.085, gain: 1.25, cyan: 0.70, priority: 2 },
   door:     { fade: 0.90, edge: 0.070, gain: 1.10, cyan: 0.80, priority: 1 },
   machinery:{ fade: 0.75, edge: 0.072, gain: 1.05, cyan: 0.82, priority: 1 },
+  terminal: { fade: 2.4, edge: 0.24, gain: 2.15, cyan: 0.65, priority: 3 },
   cargo:    { fade: 1.20, edge: 0.080, gain: 1.15, cyan: 0.65, priority: 2 },
 } as const satisfies Record<SoundSource, Style>

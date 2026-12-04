@@ -73,7 +73,7 @@ export class ParticleSystem {
       toneAndSeed: new BufferAttribute(toneAndSeed, 2),
     }
     const IndexArray = samples.length <= 65536 ? Uint16Array : Uint32Array
-    for (let i = 0; i < maxActivePulses; i++) {
+    for (let i = 0; i <= maxActivePulses; i++) {
       const scan = this.createScan(new IndexArray(samples.length), attributes)
       this.scans.push(scan)
       this.points.add(scan.cloud)
@@ -91,6 +91,7 @@ export class ParticleSystem {
       pixelRatio: { value: 1 },
       origin: { value: new Vector3() },
       elapsed: { value: 0 },
+      held: { value: 0 },
       strength: { value: 0 },
       radius: { value: 1 },
       speed: { value: pulseSpeed },
@@ -118,14 +119,21 @@ export class ParticleSystem {
     return { cloud, geometry, material, uniforms, index, indices, started: -Infinity, expires: -Infinity, priority: 0 }
   }
 
-  emit(event: SoundEvent) {
+  setVoice(event: SoundEvent | undefined) {
+    const scan = this.scans[maxActivePulses]!
+    if (!event) { scan.cloud.visible = false; return }
+    this.emit(event, true)
+  }
+
+  emit(event: SoundEvent, held = false) {
     if (event.intensity <= 0) return
     const { position, radius, timestamp } = event
     const style = pulseStyle[event.source]
-    const scan = this.scans.find((slot) => slot.expires <= timestamp)
-      ?? this.scans.reduce((first, slot) => slot.priority < first.priority
+    const pulses = this.scans.slice(0, maxActivePulses)
+    const scan = held ? this.scans[maxActivePulses]! : pulses.find((slot) => slot.expires <= timestamp)
+      ?? pulses.reduce((first, slot) => slot.priority < first.priority
         || (slot.priority === first.priority && slot.started < first.started) ? slot : first)
-    if (scan.expires > timestamp && scan.priority > style.priority) return
+    if (!held && scan.expires > timestamp && scan.priority > style.priority) return
     const minX = position.x - radius
     const maxX = position.x + radius
     const minZ = position.z - radius
@@ -163,9 +171,10 @@ export class ParticleSystem {
     scan.index.addUpdateRange(0, count)
     scan.index.needsUpdate = true
     scan.started = timestamp
-    scan.expires = timestamp + radius / pulseSpeed + maxArrivalDelay + style.fade * maxDecay
+    scan.expires = held ? Infinity : timestamp + radius / pulseSpeed + maxArrivalDelay + style.fade * maxDecay
     scan.uniforms.origin.value.set(position.x, position.y, position.z)
     scan.uniforms.elapsed.value = 0
+    scan.uniforms.held.value = held ? 1 : 0
     scan.priority = style.priority
     scan.uniforms.fade.value = style.fade
     scan.uniforms.edgeWidth.value = style.edge

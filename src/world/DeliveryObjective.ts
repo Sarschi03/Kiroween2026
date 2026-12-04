@@ -2,7 +2,7 @@ import { createSoundEvent, type SoundEvent } from '../audio/SoundEvent'
 import { segmentBlocked } from '../player/Collision'
 import { occluders, type Block, type Point } from './Level'
 
-export const logoPickup: Point = { x: 0, y: 1.05, z: 1 }
+export const logoPickup: Point = { x: -7.3, y: 1.05, z: -8 }
 export const logoDestination: Point = { x: 33, y: 0.6, z: -10 }
 export type DeliveryStatus = 'waiting' | 'carrying' | 'delivered'
 export const cargoIntervalMin = 4

@@ -11,6 +11,7 @@ export default function App() {
   const engine = useRef<GameEngine | null>(null)
   const resumeButton = useRef<HTMLButtonElement>(null)
   const mode = useSession((state) => state.mode)
+  const stats = useSession((state) => state.stats)
   const reducedMotion = useSession((state) => state.reducedMotion)
   const [error, setError] = useState(false)
 
@@ -51,12 +52,18 @@ export default function App() {
       <canvas className="view" ref={canvas} tabIndex={mode === 'playing' ? 0 : -1} aria-label="HEARD facility viewport" />
       {mode === 'title' && <MainMenu play={start} />}
       {mode === 'playing' && <HUD />}
-      {mode === 'victory' && (
-        <main className="overlay pause" aria-labelledby="victory-title">
+      {(mode === 'victory' || mode === 'dead') && (
+        <main className="overlay pause ending" aria-labelledby="victory-title">
           <div className="pause-content">
-            <p>RECOVERY COMPLETE</p>
-            <h1 id="victory-title">Kiro delivered</h1>
-            <p>You carried the signal to the forest extraction dock.</p>
+            <h1 id="victory-title">{mode === 'victory' ? 'You escaped' : 'You were caught'}</h1>
+            {stats && (
+              <dl className="run-stats">
+                <dt>Time</dt><dd>{Math.floor(stats.seconds / 60)}m {stats.seconds % 60}s</dd>
+                <dt>Scans sent</dt><dd>{stats.scans}</dd>
+                <dt>Hits taken</dt><dd>{stats.hits}</dd>
+                <dt>Health left</dt><dd>{stats.health}%</dd>
+              </dl>
+            )}
             <div className="pause-actions">
               <button className="primary" autoFocus onClick={start}>New run</button>
               <button onClick={leave}>Main menu</button>
@@ -78,7 +85,6 @@ export default function App() {
         </main>
       )}
       {error && <p className="error" role="alert">The facility could not start. Enable WebGL 2 or try a different desktop browser.</p>}
-      <div className="scanlines" aria-hidden="true" />
     </div>
   )
 }

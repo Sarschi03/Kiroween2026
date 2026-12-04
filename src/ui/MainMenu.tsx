@@ -19,53 +19,12 @@ const mix3 = (a: readonly number[], b: readonly number[], t: number): [number, n
   a[1]! + (b[1]! - a[1]!) * t,
   a[2]! + (b[2]! - a[2]!) * t,
 ]
-const smoothstep = (lo: number, hi: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)))
-  return t * t * (3 - 2 * t)
-}
-
-// Exact port of echo.frag.glsl colour logic (scaled to 0–255).
-const EMBER = [255, 46, 15]
-const AMBER = [255, 194, 46]
-const GREEN = [120, 255, 41]
-const CYAN = [33, 232, 255]
-const BLUE = [49, 84, 255]
-const STRUCT_A = [41, 71, 255]
-const STRUCT_B = [74, 125, 255]
-const TINT_CYAN = [59, 212, 252]
-const CREST_WHITE = [161, 247, 255]
-const FOLIAGE_A = [43, 102, 255]
-const FOLIAGE_B = [66, 255, 138]
-const MARKER_A = [255, 143, 31]
-const MARKER_B = [255, 207, 79]
-
-/** Port of routeColor() — floor dots shift hue with distance from the pulse. */
-function routeColor(range: number): [number, number, number] {
-  let c: [number, number, number] = mix3(EMBER, AMBER, smoothstep(2, 4.3, range))
-  c = mix3(c, GREEN, smoothstep(4.3, 6.7, range))
-  c = mix3(c, CYAN, smoothstep(6.7, 9.6, range))
-  return mix3(c, BLUE, smoothstep(9.6, 12.2, range))
-}
-
-/** Exact echo.frag colour for one dot, given its tone, distance and grain. */
 function toneColor(tone: number, range: number, grain: number): [number, number, number] {
-  let color: [number, number, number]
-  if (tone > 2.5) {
-    // Markers keep their amber signature — interactive objects.
-    color = mix3(MARKER_A, MARKER_B, grain)
-    return color
-  } else if (tone > 1.5) {
-    color = mix3(FOLIAGE_A, FOLIAGE_B, smoothstep(0.28, 0.8, grain))
-  } else if (tone > 0.5) {
-    // Floor trail: skip the near-field ember/amber entirely — start the
-    // ramp at green so the overall read stays cyan like in-game.
-    color = routeColor(Math.max(4.4, range) + (grain - 0.5) * 0.64)
-  } else {
-    color = mix3(STRUCT_A, STRUCT_B, grain)
-  }
-  // In-game read: everything rides heavily toward the echo cyan.
-  return mix3(color, TINT_CYAN, 0.8)
+  const light = 128 + grain * 90 - Math.min(range, 20) * 2
+  return tone > 2.5 ? [light, light * 0.9, light * 0.76] : [light, light, light]
 }
+
+const CREST_WHITE = [247, 247, 247]
 
 interface SceneDot {
   /** Distance from the pulse origin (the camera / player position). */

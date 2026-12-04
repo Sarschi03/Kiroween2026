@@ -7,6 +7,7 @@ import { seededRandom } from '../world/Forest'
 import { logoDestination, logoPickup, type DeliveryStatus } from '../world/DeliveryObjective'
 import { pulseSpeed, type SoundEvent } from '../audio/SoundEvent'
 import { segmentBlocked } from '../player/Collision'
+import { emergencyExit, type RunPhase } from '../world/Objectives'
 import { occluders } from '../world/Level'
 
 const vertexShader = `
@@ -59,6 +60,7 @@ export class DeliveryCloud {
   readonly group = new Group()
   private readonly logo = new Points(ghostGeometry(), this.material('#BA91FF'))
   private readonly dock: Points<BufferGeometry, ShaderMaterial>
+  private readonly exit: Points<BufferGeometry, ShaderMaterial>
   private readonly offset = new Vector3()
   private returns: { arrival: number; end: number }[] = []
 
@@ -76,7 +78,11 @@ export class DeliveryCloud {
       .setAttribute('grain', new BufferAttribute(new Float32Array(grains), 1))
     this.dock = new Points(geometry, this.material('#FFBA49'))
     this.dock.position.set(logoDestination.x, 0.08, logoDestination.z)
-    this.group.add(this.logo, this.dock)
+    this.exit = new Points(geometry, this.material('#f0efed'))
+    this.exit.scale.setScalar(0.55)
+    this.exit.position.set(emergencyExit.x - 0.12, emergencyExit.y, emergencyExit.z)
+    this.exit.rotation.z = Math.PI / 2
+    this.group.add(this.logo, this.dock, this.exit)
   }
 
   private material(color: string) {
@@ -93,8 +99,12 @@ export class DeliveryCloud {
     if (this.returns.length > 12) this.returns.shift()
   }
 
-  update(camera: PerspectiveCamera, status: DeliveryStatus, now: number, lastSignal: number) {
+  update(camera: PerspectiveCamera, status: DeliveryStatus, now: number, lastSignal: number, phase: RunPhase) {
     this.returns = this.returns.filter((pulse) => pulse.end > now)
+    this.logo.visible = phase === 'retrieval' || status === 'delivered'
+    this.exit.visible = phase === 'awakening' || phase === 'discovery' || phase === 'escape'
+    const exitDistance = camera.position.distanceTo(this.exit.position)
+    this.exit.material.uniforms.light!.value = Math.max(0, 1 - exitDistance / 4) * 0.8
     this.logo.quaternion.copy(camera.quaternion)
     if (status === 'carrying') {
       this.offset.set(0.36, -0.28, -0.9).applyQuaternion(camera.quaternion).add(camera.position)
@@ -113,6 +123,7 @@ export class DeliveryCloud {
   }
 
   dispose() {
+    this.exit.material.dispose()
     for (const object of [this.logo, this.dock]) {
       object.geometry.dispose()
       object.material.dispose()

@@ -9,6 +9,8 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
   const random = seededRandom(seed)
   const positions: number[] = []
   const grain: number[] = []
+  const legPhases: number[] = []
+  let legPhase = 0
   const mesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial())
   const sample = new Vector3()
   const up = new Vector3(0, 1, 0)
@@ -23,6 +25,7 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
       sampler.sample(sample)
       positions.push(sample.x, sample.y, sample.z)
       grain.push(random(), accent)
+      legPhases.push(legPhase)
     }
     if (sampler.geometry !== shape) sampler.geometry.dispose()
     shape.dispose()
@@ -125,10 +128,12 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
           const sweep = 0.33 - leg * 0.22
           const knee: Position = [side * (0.38 + 0.12 * Math.sin((leg + 1) * 0.63)), 0.39 - leg * 0.021, z + sweep * 0.58]
           const ankle: Position = [side * (0.55 + 0.12 * Math.sin((leg + 1) * 0.63)), 0.126, z + sweep]
+          legPhase = 1 + ((leg + Number(side > 0)) % 2) * Math.PI + leg * 0.16
           limb([side * 0.09, 0.26, z], knee, 0.043, 0.025, 78)
           limb(knee, ankle, 0.029, 0.017, 62)
           limb(ankle, [ankle[0] + 0.065 * side, 0.025, ankle[2] + sweep * 0.23], 0.017, 0.005, 34, 0.61)
         }
+        legPhase = 0
         limb([side * 0.08, 0.24, 0.24], [side * 0.09, 0.144, 0.36], 0.034, 0.008, 60, 0.84)
       }
       break
@@ -207,6 +212,7 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
   geometry.setAttribute('grain', new BufferAttribute(new Float32Array(grain), 2))
+  geometry.setAttribute('legPhase', new BufferAttribute(new Float32Array(legPhases), 1))
   geometry.computeBoundingSphere()
   // Pad generously: the vertex shader displaces limbs up to ~0.35 units.
   geometry.boundingSphere!.radius += 0.45

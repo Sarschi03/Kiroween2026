@@ -8,15 +8,15 @@ import type { MonsterKind } from '../world/Monsters'
 import { canWalk, monsterRadius, routeTo, smoothRoute } from './Navigation'
 
 export const difficulty = {
-  brute: { tier: 'Easy', speed: 1.2, gap: 1.8, hearing: 0.76 },
-  crawler: { tier: 'Medium', speed: 1.85, gap: 1.45, hearing: 0.9 },
-  spider: { tier: 'Medium', speed: 2.05, gap: 1.25, hearing: 0.84 },
-  wraith: { tier: 'Medium', speed: 1.65, gap: 1.55, hearing: 0.94 },
-  shellback: { tier: 'Easy', speed: 1.05, gap: 1.85, hearing: 0.7 },
-  maw: { tier: 'Hard', speed: 2.55, gap: 1.1, hearing: 0.96 },
-  hopper: { tier: 'Hard', speed: 2.65, gap: 1.02, hearing: 0.94 },
-  stalker: { tier: 'Very hard', speed: 3.05, gap: 0.95, hearing: 1 },
-} as const satisfies Record<MonsterKind, { tier: string; speed: number; gap: number; hearing: number }>
+  brute: { tier: 'Easy', speed: 1.25, reach: 1.05, damage: 26, hearing: 0.76 },
+  crawler: { tier: 'Medium', speed: 1.75, reach: 0.82, damage: 14, hearing: 0.9 },
+  spider: { tier: 'Medium', speed: 2.12, reach: 0.65, damage: 8, hearing: 0.84 },
+  wraith: { tier: 'Medium', speed: 1.58, reach: 0.88, damage: 16, hearing: 0.94 },
+  shellback: { tier: 'Easy', speed: 1.05, reach: 1.0, damage: 22, hearing: 0.7 },
+  maw: { tier: 'Hard', speed: 2.25, reach: 0.9, damage: 20, hearing: 0.96 },
+  hopper: { tier: 'Hard', speed: 2.36, reach: 0.8, damage: 15, hearing: 0.94 },
+  stalker: { tier: 'Very hard', speed: 2.46, reach: 0.94, damage: 24, hearing: 1 },
+} as const satisfies Record<MonsterKind, { tier: string; speed: number; reach: number; damage: number; hearing: number }>
 
 export type CreaturePose = GroundPoint & { index: number; yaw: number; distance: number; walking: boolean }
 export type CreatureState = 'idle' | 'patrol' | 'investigate' | 'search' | 'chase' | 'return'
@@ -79,21 +79,32 @@ export class CreatureAI {
     return difficulty[monsterPlacements[this.placementIndex]!.kind]
   }
 
+  disengage() {
+    this.state = 'return'
+    this.route = []
+    this.replanIn = 0
+  }
+
   get responding() {
     return this.state === 'investigate' || this.state === 'search' || this.state === 'chase'
   }
 
   audibility(event: SoundEvent) {
-    return perceivedSound(this.pose, event, this.profile.hearing)
+    const restraint = event.source === 'footstep' || event.source === 'crouch' ? 0.62
+      : event.source === 'microphone' ? 0.70
+        : event.source === 'sprint' || event.source === 'cargo' ? 0.83 : 1
+    return restraint * perceivedSound(this.pose, event, this.profile.hearing * restraint)
   }
 
   hear(event: SoundEvent): boolean {
     const perceived = this.audibility(event)
-    if (perceived < 0.075 || event.timestamp < this.lastHeardAt) return false
+    if (perceived < 0.12 || event.timestamp < this.lastHeardAt) return false
 
     // Routine machinery can distract an idle hunter, but cannot continuously
     // refresh a player pursuit or turn every automatic door into a new chase.
     if (event.source === 'machinery' && (this.responding || perceived < 0.16)) return false
+    const previousState = this.state
+    const retarget = !this.lastHeard || distanceBetween(this.lastHeard, event.position) > 0.55
     this.lastHeard = { x: event.position.x, z: event.position.z }
     this.lastHeardAt = event.timestamp
     if (event.timestamp - this.lastAlertAt >= 0.55) {
@@ -101,13 +112,15 @@ export class CreatureAI {
       this.lastAlertAt = event.timestamp
     }
     this.state = this.suspicion >= 0.95 ? 'chase' : 'investigate'
-    this.route = []
-    this.replanIn = 0
+    if (retarget || previousState !== this.state) {
+      this.route = []
+      this.replanIn = 0
+    }
     return true
   }
 
   /** Player coordinates are deliberately unused: decisions depend on observations. */
-  update(dt: number, _player?: GroundPoint, _heading = 0): void {
+  update(dt: number, _player?: GroundPoint, _heading = 0, escaping = false): void {
     this.elapsed += dt
     this.replanIn -= dt
     if (this.elapsed - this.lastHeardAt > 0.7) {
@@ -129,7 +142,7 @@ export class CreatureAI {
       if (!this.lastHeard) {
         this.state = 'return'
       } else if (this.elapsed - this.lastHeardAt > soundMemory
-        || distanceBetween(this.pose, this.lastHeard) < (this.state === 'chase' ? this.profile.gap : 0.65)) {
+        || distanceBetween(this.pose, this.lastHeard) < (this.state === 'chase' ? 0.42 : 0.65)) {
         this.state = 'search'
         this.searchRemaining = searchDuration
         this.route = []
@@ -154,6 +167,7 @@ export class CreatureAI {
         this.rest(4)
       } else if (this.replanIn <= 0) {
         this.route = this.pathTo(this.home)
+        if (!this.route.length) this.rest(2)
         this.replanIn = 1
       }
     }
@@ -166,7 +180,11 @@ export class CreatureAI {
     }
     const distance = distanceBetween(this.pose, target)
     const chasing = this.state === 'chase'
-    const speed = this.profile.speed * (chasing ? 1 : this.state === 'investigate' ? 0.57 : 0.3)
+    const gait = monsterPlacements[this.placementIndex]!.kind === 'spider'
+      ? 0.91 + 0.09 * Math.sin(this.elapsed * 8 + this.placementIndex)
+      : 0.88 + 0.12 * Math.sin(this.elapsed * 4 + this.placementIndex) ** 2
+    const urgency = escaping ? 1.12 : 1
+    const speed = this.profile.speed * gait * urgency * (chasing ? 1 : this.state === 'investigate' ? 0.57 : 0.34)
     const stride = Math.min(distance, speed * dt)
     const dx = (target.x - this.pose.x) / distance
     const dz = (target.z - this.pose.z) / distance
@@ -192,7 +210,8 @@ export class CreatureAI {
   }
 
   private pathTo(target: GroundPoint): GroundPoint[] {
-    return canWalk(this.pose, target) ? [target] : smoothRoute(this.pose, routeTo(this.pose, target))
+    if (canWalk(this.pose, target)) return [target]
+    return smoothRoute(this.pose, routeTo(this.pose, target))
   }
 
   private nextPatrolRoute(): GroundPoint[] {

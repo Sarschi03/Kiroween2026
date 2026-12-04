@@ -10,8 +10,6 @@
  */
 
 export type MicrophoneOptions = {
-  /** Called when a pulse should fire (0–1 intensity, louder = more visible). */
-  onPulse: (intensity: number) => void
   /** Called when access is denied or the device is unsupported. */
   onError: (reason: 'denied' | 'unsupported') => void
 }
@@ -23,12 +21,9 @@ const NOISE_FLOOR_DEFAULT = 0.0015
 
 /**
  * Minimum RMS above noise floor to count as "speaking".
- * Very low so a soft breath or whisper registers.
+ * Reject background noise and breathing after calibration.
  */
-const THRESHOLD = 0.0022
-
-/** Re-pulse cadence while continuously speaking (seconds). */
-const SPEAK_PULSE_INTERVAL = 0.16
+const THRESHOLD = 0.008
 
 /**
  * Smoothing on RMS (0 = no smoothing, 1 = never changes).
@@ -38,9 +33,9 @@ const SMOOTH = 0.2
 
 /**
  * Scale factor mapping (RMS above floor) → intensity 0–1.
- * 0.028 means normal speech → ~1.0, soft voice → ~0.4.
+ * 0.075 above the floor → ~1.0, soft voice → ~0.4.
  */
-const INTENSITY_SCALE = 0.028
+const INTENSITY_SCALE = 0.075
 
 export class Microphone {
   private context: AudioContext | undefined
@@ -50,7 +45,11 @@ export class Microphone {
   private rafId = 0
   private noiseFloor = NOISE_FLOOR_DEFAULT
   private smoothedRms = 0
-  private lastPulseAt = -Infinity
+  private request = 0
+  private pending = false
+  private calibratingUntil = 0
+  private calibration: number[] = []
+  intensity = 0
   private enabled = false
   private readonly data = new Float32Array(FFT_SIZE)
 
@@ -58,26 +57,45 @@ export class Microphone {
 
   /** Request microphone access and start listening. Safe to call multiple times. */
   async enable(): Promise<void> {
-    if (this.enabled) return
+    if (this.enabled || this.pending) return
     if (!navigator.mediaDevices?.getUserMedia) {
       this.options.onError('unsupported')
       return
     }
+    const request = ++this.request
+    this.pending = true
+    let stream: MediaStream
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: false,  // keep raw signal for game use
-          noiseSuppression: false,
+          echoCancellation: true,
+          noiseSuppression: true,
           autoGainControl: false,
         },
         video: false,
       })
     } catch {
-      this.options.onError('denied')
+      if (request === this.request) {
+        this.pending = false
+        this.options.onError('denied')
+      }
       return
     }
+    if (request !== this.request) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+    this.pending = false
+    this.stream = stream
     this.enabled = true
-    this.context = new AudioContext()
+    try {
+      this.context = new AudioContext()
+    } catch {
+      this.disable()
+      this.options.onError('unsupported')
+      return
+    }
+    void this.context.resume().catch(() => {})
     this.source = this.context.createMediaStreamSource(this.stream)
     this.analyser = this.context.createAnalyser()
     this.analyser.fftSize = FFT_SIZE
@@ -85,12 +103,16 @@ export class Microphone {
     this.analyser.smoothingTimeConstant = 0.0
     this.source.connect(this.analyser)
     // Calibrate noise floor over the first 800 ms.
-    this.calibrate()
+    this.calibration = []
+    this.calibratingUntil = performance.now() + 800
     this.loop()
   }
 
   /** Stop the microphone and release all resources. */
   disable() {
+    this.request++
+    this.pending = false
+    this.intensity = 0
     this.enabled = false
     cancelAnimationFrame(this.rafId)
     this.stream?.getTracks().forEach((t) => t.stop())
@@ -105,26 +127,6 @@ export class Microphone {
 
   get isEnabled(): boolean {
     return this.enabled
-  }
-
-  private calibrate() {
-    if (!this.analyser) return
-    const samples: number[] = []
-    const startTime = performance.now()
-    const measure = () => {
-      if (!this.analyser || performance.now() - startTime > 800) {
-        if (samples.length > 0) {
-          samples.sort((a, b) => a - b)
-          // Use the 85th-percentile so occasional background noise sets the floor.
-          const floor = samples[Math.floor(samples.length * 0.85)] ?? NOISE_FLOOR_DEFAULT
-          this.noiseFloor = Math.max(NOISE_FLOOR_DEFAULT, floor)
-        }
-        return
-      }
-      samples.push(this.rms())
-      requestAnimationFrame(measure)
-    }
-    requestAnimationFrame(measure)
   }
 
   /** True RMS using float time-domain data — more accurate than byte domain. */
@@ -144,19 +146,18 @@ export class Microphone {
     this.rafId = requestAnimationFrame(() => this.loop())
 
     const raw = this.rms()
+    if (performance.now() < this.calibratingUntil) {
+      this.calibration.push(raw)
+      return
+    }
+    if (this.calibration.length) {
+      this.calibration.sort((a, b) => a - b)
+      this.noiseFloor = Math.max(NOISE_FLOOR_DEFAULT, this.calibration[Math.floor(this.calibration.length * 0.7)]!)
+      this.calibration = []
+    }
     this.smoothedRms = SMOOTH * this.smoothedRms + (1 - SMOOTH) * raw
-
     const above = Math.max(0, this.smoothedRms - this.noiseFloor)
-    if (above < THRESHOLD) return
-
-    const nowS = performance.now() / 1000
-    // While speaking, re-pulse continuously — vision lasts as long as the
-    // voice does, with only a short cadence between pulses.
-    if (nowS - this.lastPulseAt < SPEAK_PULSE_INTERVAL) return
-    this.lastPulseAt = nowS
-
-    // Louder → higher intensity (bigger radius, more revealed).
-    const intensity = Math.min(1, above / INTENSITY_SCALE)
-    this.options.onPulse(Math.max(0.18, intensity))
+    const threshold = this.intensity > 0 ? THRESHOLD * 0.65 : THRESHOLD
+    this.intensity = above >= threshold ? Math.min(1, 0.17 + above / INTENSITY_SCALE) : 0
   }
 }

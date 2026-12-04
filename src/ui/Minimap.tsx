@@ -1,125 +1,66 @@
-"use client";
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 import { liveState } from '../engine/liveState'
+import { floors } from '../world/Level'
+import { trailRoutes, entranceTrails } from '../world/Forest'
 
-/**
- * Bottom-left "not-really-a-map": a small dark canvas where the player's
- * position appears as a splash of echo-coloured dots (the same cyan family
- * the game's pulses use), with red dot clusters for nearby threats.
- * Deliberately vague — a quick impression, not a precise chart.
- */
-
-// Walkable interior bounds (world units) → minimap transform.
-// Covers the expanded west wing, machinery hall and northern rooms.
-const WORLD = { minX: -12, maxX: 8, minZ: -22, maxZ: 7 }
-
-const CYAN = [98, 229, 233]
-const RED = [255, 59, 79]
-
-/** Persistent per-dot state so the splash drifts and fades like an echo. */
-interface SplashDot {
-  x: number; y: number
-  vx: number; vy: number
-  r: number; alpha: number; decay: number
-  color: readonly number[]
-}
+const width = 240
+const height = 150
+const scale = 3.9
+const xAt = (x: number) => 12 + (x + 12) * scale
+const yAt = (z: number) => 10 + (z + 26) * scale
 
 export function Minimap() {
   const ref = useRef<HTMLCanvasElement>(null)
-
   useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
+    const ctx = ref.current?.getContext('2d')
     if (!ctx) return
-
-    const W = 150, H = 110
-    canvas.width = W
-    canvas.height = H
-
-    const playerDots: SplashDot[] = []
-    const monsterDots: SplashDot[] = []
-    let raf = 0
-    let lastSpawn = 0
-    let lastSpawnPos = { x: -1, y: -1 }
-
-    const toScreen = (x: number, z: number) => ({
-      x: ((x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * W,
-      y: ((z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * H,
-    })
-
-    function spawn(dots: SplashDot[], cx: number, cy: number, color: readonly number[], count: number, spread: number) {
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2
-        const dist = Math.random() * spread
-        dots.push({
-          x: cx + Math.cos(a) * dist,
-          y: cy + Math.sin(a) * dist,
-          vx: (Math.random() - 0.5) * 0.25,
-          vy: (Math.random() - 0.5) * 0.25,
-          r: 0.6 + Math.random() * 1.1,
-          alpha: 0.45 + Math.random() * 0.45,
-          decay: 0.004 + Math.random() * 0.006,
-          color,
-        })
-      }
-    }
-
-    function draw(now: number) {
+    let frame = 0
+    function draw() {
       if (!ctx) return
-      ctx.clearRect(0, 0, W, H)
-
-      // Feed new dots at the player's live position — a moving splash of
-      // colour that follows you around the frame.
-      const p = liveState.player
-      const ps = toScreen(p.x, p.z)
-      const moving = lastSpawnPos.x < 0
-        || Math.hypot(ps.x - lastSpawnPos.x, ps.y - lastSpawnPos.y) > 0.6
-      if (now - lastSpawn > (moving ? 90 : 300)) {
-        lastSpawn = now
-        lastSpawnPos = { x: ps.x, y: ps.y }
-        spawn(playerDots, ps.x, ps.y, CYAN, 2, 5)
+      ctx.clearRect(0, 0, width, height)
+      ctx.fillStyle = '#30302f'
+      for (const tile of floors) {
+        const size = tile.size * scale
+        ctx.fillRect(xAt(tile.x) - size / 2, yAt(tile.z) - size / 2, size, size)
       }
-
-      // Threat splashes — only monsters within the frame, red intensity
-      // scaled by proximity.
-      for (const m of liveState.monsters) {
-        if (m.threat <= 0.02) continue
-        const ms = toScreen(m.x, m.z)
-        if (ms.x < -8 || ms.x > W + 8 || ms.y < -8 || ms.y > H + 8) continue
-        spawn(monsterDots, ms.x, ms.y, RED, 1 + Math.round(m.threat * 2), 3)
+      ctx.strokeStyle = '#424240'
+      ctx.lineWidth = 2
+      for (const trail of [...trailRoutes, ...entranceTrails]) {
+        ctx.beginPath()
+        trail.forEach((point, index) => {
+          if (index === 0) ctx.moveTo(xAt(point.x), yAt(point.z))
+          else ctx.lineTo(xAt(point.x), yAt(point.z))
+        })
+        ctx.stroke()
       }
-
-      // Render + decay.
-      const render = (dots: SplashDot[]) => {
-        for (let i = dots.length - 1; i >= 0; i--) {
-          const d = dots[i]!
-          if (d.alpha <= 0.02) { dots.splice(i, 1); continue }
-          const [r, g, b] = d.color
-          ctx.beginPath()
-          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
-          ctx.fillStyle = `rgba(${r},${g},${b},${d.alpha.toFixed(3)})`
-          ctx.fill()
-          d.x += d.vx; d.y += d.vy
-          d.alpha -= d.decay
-        }
+      const { player, heading, objective } = liveState
+      if (objective) {
+        ctx.fillStyle = '#ff4659'
+        ctx.beginPath()
+        ctx.arc(xAt(objective.x), yAt(objective.z), 4, 0, Math.PI * 2)
+        ctx.fill()
       }
-      render(playerDots)
-      render(monsterDots)
-
-      // Cap populations.
-      if (playerDots.length > 400) playerDots.splice(0, playerDots.length - 400)
-      if (monsterDots.length > 260) monsterDots.splice(0, monsterDots.length - 260)
-
-      raf = requestAnimationFrame(draw)
+      ctx.save()
+      ctx.translate(xAt(player.x), yAt(player.z))
+      ctx.rotate(-heading)
+      ctx.fillStyle = '#fff'
+      ctx.beginPath()
+      ctx.moveTo(0, -6)
+      ctx.lineTo(3.5, 3.5)
+      ctx.lineTo(-3.5, 3.5)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+      frame = requestAnimationFrame(draw)
     }
-    raf = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(raf)
+    draw()
+    return () => cancelAnimationFrame(frame)
   }, [])
 
   return (
-    <div className="minimap" aria-hidden="true">
-      <canvas ref={ref} className="minimap-canvas" />
-    </div>
+    <figure className="minimap">
+      <canvas ref={ref} width={width} height={height} className="minimap-canvas" aria-label="Facility and forest map" />
+      <figcaption><span className="objective-dot" /> Objective</figcaption>
+    </figure>
   )
 }

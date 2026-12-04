@@ -64,3 +64,5 @@
 - [x] 14. [P2] Codex — Carry a point-cloud Kiro logo to the forest extraction dock, periodically broadcasting shared sound events. Include reach/occlusion checks, mission guidance, victory and restart. Requirements 7.1–7.3.
 
 - [x] 14.1. Codex — Randomize carried Kiro broadcasts between 4 and 9 simulation seconds, preserve the first five-second warning and pause behavior, and drive the logo flash from the actual emission timestamp. Requirement 7.3.
+
+- [x] 15. Codex - Complete the two-way facility and forest escape, health, threat pacing, sparse voice waves or held reveal, and the neutral objective HUD. Requirements 8.1 to 8.4.

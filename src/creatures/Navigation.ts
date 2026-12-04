@@ -108,29 +108,16 @@ export function routeTo(from: GroundPoint, to: GroundPoint): GroundPoint[] {
  * zig-zagging the grid — and stop catching on grid corners.
  */
 export function smoothRoute(from: GroundPoint, route: GroundPoint[]): GroundPoint[] {
-  if (route.length < 3) return route
-  const smoothed: GroundPoint[] = [route[0]!]
+  const smoothed: GroundPoint[] = []
   let anchor = from
-  let i = 0
-  while (i < route.length - 1) {
-    // Find the farthest waypoint reachable in a straight walkable line.
-    let far = i
-    for (let j = route.length - 1; j > i; j--) {
-      if (canWalk(anchor, route[j]!)) {
-        far = j
-        break
-      }
-    }
-    if (far === i) {
-      // Can't skip even the next one — commit it as the new anchor.
-      anchor = route[i]!
-      smoothed.push(route[i]!)
-      i++
-    } else {
-      anchor = route[far]!
-      smoothed.push(route[far]!)
-      i = far + 1
-    }
+  let next = 0
+  while (next < route.length) {
+    let far = route.length - 1
+    while (far >= next && !canWalk(anchor, route[far]!)) far--
+    if (far < next) return smoothed
+    anchor = route[far]!
+    smoothed.push(anchor)
+    next = far + 1
   }
   return smoothed
 }

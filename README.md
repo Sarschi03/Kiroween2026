@@ -44,9 +44,13 @@ npm run test:e2e
 
 ## Development
 
-Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The next milestone adds power-cell objectives, the emergency exit and a complete capture/escape loop.
+Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The game now includes the KIRO Core recovery, power restoration and emergency escape.
 
-### Kiro recovery objective
-Send a pulse in the training room to find the purple Kiro ghost. Approach and press E to carry it. Follow the range/direction readout through the facility into the forest clearing, then press E at the amber extraction ring. The logo broadcasts after five seconds and at random intervals of 4?9 seconds while carried. Each broadcast reveals nearby surfaces and can draw a hunter to that location. Pause freezes the countdown. Delivery opens the victory screen and New run resets the objective.
+### KIRO Core recovery and escape
+Scan the waking room with Space, follow the corridor and press E at the unpowered emergency hatch. Follow the objective marker to the west labs, scan to open the laboratory gate, and pick up the KIRO Core. Carry it to the forest terminal and press E to install it. The resulting blast can attract a nearby hunter, and emergency power comes online after 15 seconds. Return to the hatch and press E to escape. Health, hits, time and pulses are shown at the end of the run.
+
+For 30 seconds from the start, environmental sound is visible but hunters do not investigate player sounds or deal damage. Afterwards, quiet movement, cover and leaving the last heard position help you survive. The carrying Core broadcasts after five seconds, then at random intervals of 4 to 9 seconds. The red map dot marks the current objective.
+
+Enable voice input in Settings if desired. After a short ambient calibration, sustained speech holds a scan open and brief sounds send a wave once you go quiet. Keyboard scans work with the microphone off.
 
 Kiro ghost outline adapted from [Kiro's official icon](https://kiro.dev/icon.svg). Kiro/AWS retains ownership of its logo.

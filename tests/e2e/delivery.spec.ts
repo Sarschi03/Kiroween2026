@@ -1,93 +1,117 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { routeTo } from '../../src/creatures/Navigation'
 import { logoDestination } from '../../src/world/DeliveryObjective'
+import type { GroundPoint } from '../../src/world/Level'
 
-test.use({ viewport: { width: 1100, height: 700 }, reducedMotion: 'reduce' })
+test.use({ viewport: { width: 800, height: 450 }, reducedMotion: 'reduce' })
 
-test('picks up a scanned Kiro logo, broadcasts while carried, pauses and resets', async ({ page }, testInfo) => {
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  const time = new Date()
-  await page.clock.install({ time })
-  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Enter', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await page.clock.runFor(200)
-  const mission = page.getByLabel('Delivery objective')
-  await expect(mission).toContainText('Find the Kiro logo')
-  await page.keyboard.press('Space')
-  await page.clock.runFor(500)
-  await page.screenshot({ path: testInfo.outputPath('kiro-pickup.png') })
-  await page.keyboard.down('w')
-  await page.clock.runFor(400)
-  await page.keyboard.up('w')
-  await page.keyboard.press('e')
-  await page.clock.runFor(250)
-  await expect(mission).toContainText('Carry Kiro to the forest clearing')
-  await page.screenshot({ path: testInfo.outputPath('kiro-carried.png') })
-  await page.clock.runFor(5100)
-  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveAttribute('value', /0\.[5-8]/)
-  const beforePause = await mission.textContent()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
-  await page.clock.runFor(20000)
-  await page.getByRole('button', { name: 'Resume', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await expect(mission).toHaveText(beforePause!)
-  await page.clock.runFor(200)
-  expect(Number(await page.getByRole('meter', { name: 'Noise intensity' }).getAttribute('value'))).toBeGreaterThan(0.3)
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Restart', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await page.clock.runFor(200)
-  await expect(mission).toContainText('Find the Kiro logo')
-  expect(errors).toEqual([])
-})
+async function move(page: Page, key: string, distance: number) {
+  await page.keyboard.down('Shift')
+  await page.keyboard.down(key)
+  await page.clock.runFor(Math.round(distance / 4.7 * 1000))
+  await page.keyboard.up(key)
+  await page.keyboard.up('Shift')
+}
 
-test('carries Kiro along a real keyboard route to extraction and starts a fresh run', async ({ page }, testInfo) => {
-  test.setTimeout(150000)
-  const time = new Date()
-  await page.clock.install({ time })
-  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Enter', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await page.clock.runFor(100)
-  await page.keyboard.down('w')
-  await page.clock.runFor(900)
-  await page.keyboard.up('w')
-  await page.keyboard.press('e')
-  await page.clock.runFor(200)
-  await expect(page.getByLabel('Delivery objective')).toContainText('Carry Kiro')
-
-  // Follow the navigation graph through ordinary inputs, merging straight runs.
-  const route = routeTo({ x: 0, z: 1 }, logoDestination)
-  expect(route.length).toBeGreaterThan(0)
-  const turns = route.filter((point, index) => {
+function straightRuns(route: GroundPoint[]) {
+  return route.filter((point, index) => {
     const before = route[index - 1]
     const after = route[index + 1]
     return !before || !after || (point.x - before.x) * (after.z - point.z) !== (point.z - before.z) * (after.x - point.x)
   })
-  await page.keyboard.down('Shift')
-  for (let index = 1; index < turns.length; index++) {
-    const from = turns[index - 1]!
-    const to = turns[index]!
-    const dx = to.x - from.x
-    const dz = to.z - from.z
-    const key = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? 'd' : 'a' : dz > 0 ? 's' : 'w'
-    await page.keyboard.down(key)
-    await page.clock.runFor(Math.round(Math.hypot(dx, dz) / 4.7 * 1000))
-    await page.keyboard.up(key)
+}
+
+async function follow(page: Page, route: GroundPoint[]) {
+  for (let i = 0; i < route.length; i++) {
+    const target = route[i]!
+    const previous = route[i - 1]
+    const axes = previous && previous.x === target.x ? ['z', 'x'] as const : ['x', 'z'] as const
+    for (const axis of axes) {
+      // Read the map's player marker to correct fixed-clock step rounding.
+      const current = await page.evaluate(() => (window as Window & { mapPlayer?: GroundPoint }).mapPlayer!)
+      const delta = target[axis] - current[axis]
+      if (Math.abs(delta) > 0.065) {
+        const key = axis === 'x' ? delta > 0 ? 'd' : 'a' : delta > 0 ? 's' : 'w'
+        await move(page, key, Math.abs(delta))
+      }
+    }
   }
-  await page.keyboard.up('Shift')
-  await page.clock.runFor(200)
-  await expect(page.getByLabel('Delivery objective')).toContainText('E to deliver Kiro')
+}
+
+test('inspects the locked exit, installs KIRO Core, escapes after power-up and restarts', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.addInitScript(() => {
+    const translate = CanvasRenderingContext2D.prototype.translate
+    CanvasRenderingContext2D.prototype.translate = function (x, y) {
+      if (this.canvas.classList.contains('minimap-canvas')) {
+        (window as Window & { mapPlayer?: GroundPoint }).mapPlayer = { x: (x - 12) / 3.9 - 12, z: (y - 10) / 3.9 - 26 }
+      }
+      translate.call(this, x, y)
+    }
+    Object.defineProperty(crypto, 'getRandomValues', {
+      value: (array: Uint32Array) => { array.fill(0); return array },
+    })
+  })
+  const time = new Date()
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Enter', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(250)
+  const mission = page.getByLabel('Delivery objective')
+  await expect(mission).toContainText('Awakening')
+  await move(page, 'w', 9.5)
   await page.keyboard.press('e')
-  await expect(page.getByRole('heading', { name: 'Kiro delivered' })).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('kiro-delivered.png') })
+  await page.keyboard.press('Space')
+  await page.clock.runFor(1300)
+  await expect(mission).toContainText('Exit has no power')
+  await move(page, 'a', 7.3)
+  await move(page, 'w', 2)
+  await page.keyboard.press('e')
+  await page.clock.runFor(250)
+  await expect(mission).toContainText('Carry the KIRO Core')
+
+  // Verify a cargo broadcast and pause without advancing the simulation.
+  await page.clock.runFor(5100)
+  const meter = page.getByRole('meter', { name: 'Noise intensity' })
+  expect(Number(await meter.getAttribute('value'))).toBeGreaterThan(0.5)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
+  await page.clock.runFor(2000)
+  await page.getByRole('button', { name: 'Resume', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(mission).toContainText('Carry the KIRO Core')
+
+  await move(page, 's', 2)
+  await page.keyboard.press('Space')
+  await page.clock.runFor(1300)
+  await move(page, 'd', 7.3)
+  await move(page, 'w', 4)
+  const eastRoute = straightRuns(routeTo({ x: 0, z: -10 }, logoDestination))
+  expect(eastRoute.length).toBeGreaterThan(1)
+  await follow(page, eastRoute)
+  await page.clock.runFor(250)
+  await expect(mission).toContainText('Press E to install the KIRO Core')
+  await page.keyboard.press('e')
+  await page.clock.runFor(250)
+  await expect(mission).toContainText('Emergency systems restoring')
+  await expect(page.getByRole('heading', { name: 'You escaped' })).toHaveCount(0)
+
+  await follow(page, [...eastRoute].reverse())
+  await follow(page, [{ x: 0, z: -5.7 }])
+  await page.clock.runFor(15_500)
+  await expect(mission).toContainText('Press E to escape')
+  await page.keyboard.press('e')
+  await expect(page.getByRole('heading', { name: 'You escaped' })).toBeVisible()
+  await expect(page.getByText('Health left')).toBeVisible()
   await page.getByRole('button', { name: 'New run', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await page.clock.runFor(200)
-  await expect(page.getByLabel('Delivery objective')).toContainText('Find the Kiro logo')
+  await page.clock.runFor(250)
+  await expect(mission).toContainText('Awakening')
+  await expect(page.getByRole('meter', { name: 'Health' })).toHaveAttribute('value', '100')
+  expect(errors).toEqual([])
 })

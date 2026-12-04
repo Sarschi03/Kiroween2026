@@ -106,3 +106,12 @@ Final verification: `npm test` passed all 64 unit/property tests. `npm run build
 
 ## 2026-12-04 — Irregular Kiro screams (Codex)
 Replaced the repeating 6.5-second delay with a fresh random 4–9-second delay after each broadcast. The first warning remains five seconds after pickup. Randomness is injectable for repeatable unit tests. The carried logo now flashes from the recorded emission timestamp rather than inferring it from a fixed interval. Sound events and monster hearing use the existing path. Verified 65 unit/property tests, production build and the focused Playwright pickup/broadcast/pause/reset scenario. The existing bundle-size advisory remains. Started Vite on port 5173. No Kiro hook execution is claimed.
+
+## 2026-12-04 - Emergency escape and voice holds
+The west labs now hold the KIRO Core. Inspecting the unpowered hatch reveals the objective. Install the Core at the forest terminal, wait out the 15-second power-up and return to the hatch to win. A red map dot tracks the active objective. Death and victory show time, pulses, hits and health. Discovery, retrieval and escape timings are pacing targets. Full playthrough durations and difficulty still need human playtesting.
+
+The first 30 simulation seconds are protected. Weak movement and voice travel less far for hearing, and the escape raises hunter speed by up to 12 percent. Every hunter remains slower than the player's normal walk at full speed. Species have different reach and damage, and a hit requires an unobstructed nearby pursuing hunter. Spider legs use alternating phases with shared joints. Route smoothing and replanning avoid following obstructed shortcuts.
+
+Voice analysis uses a higher threshold, ambient calibration and noise suppression. Sustained voice holds a renderer scan and reports sound to AI at a slower cadence. Short sounds emit one wave after release. A deterministic browser microphone fixture verified both visual behaviors. Hardware microphone sensitivity still varies by device.
+
+Verification passed the production build and 69 unit/property tests. All 11 current browser scenarios passed across the regression run and focused reruns. The initial scripted escape return caught on forest collision geometry, so the browser route now corrects fixed-step rounding against the visible map marker. The complete keyboard route then passed through victory and restart. T3 offered no reasoning effort setting for Kiro, and the approved Sonnet 4.5 delegation failed before execution due to Kiro's monthly quota. Codex implemented the changes.

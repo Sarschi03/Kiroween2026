@@ -7,6 +7,7 @@ export function HUD() {
   const micEnabled = useSession((state) => state.micEnabled)
   const awareness = useSession((state) => state.awareness)
   const noise = useSession((state) => state.noise)
+  const health = useSession((state) => state.health)
   const mission = useSession((state) => state.mission)
   return (
     <div className="hud">
@@ -16,21 +17,20 @@ export function HUD() {
         <span><kbd>Mouse</kbd> Look</span>
         <span><kbd>Space</kbd> Pulse</span><span><kbd>C</kbd> Move quietly</span>
         <span><kbd>Esc</kbd> Pause</span>
-        {micEnabled && <span className="mic-active">🎤 Voice on — speak to pulse</span>}
+        <span><kbd>E</kbd> Interact</span>
+        {micEnabled && <span className="mic-active">Voice on</span>}
       </div>
       <div className="location" aria-live="polite">{area}</div>
       <div className="mission" aria-label="Delivery objective">
-        <strong>KIRO / RECOVERY</strong>
         <p>{mission}</p>
-        <small>The logo broadcasts while carried. Each signal can draw a hunter.</small>
       </div>
       <div className="readout" role="status">
         {pulseCount === 0 ? 'Send a pulse to find the corridor.' : `Pulses sent · ${pulseCount}`}
       </div>
       <div className="awareness" data-alert={awareness !== 'Undetected'}>
         <span aria-live="polite">{awareness}</span>
+        <label>Health <meter min="0" max="100" low={30} value={health} aria-label="Health" /> {health}%</label>
         <label>Noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>
-        <small>Sound draws attention. Stay quiet to lose the trail.</small>
       </div>
       <Minimap />
     </div>

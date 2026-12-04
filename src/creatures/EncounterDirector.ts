@@ -1,5 +1,7 @@
 import type { SoundEvent } from '../audio/SoundEvent'
 import { activeMonsterIndices } from '../world/Monsters'
+import { segmentBlocked } from '../player/Collision'
+import { occluders, type Point } from '../world/Level'
 import { CreatureAI } from './CreatureAI'
 
 export class EncounterDirector {
@@ -21,12 +23,25 @@ export class EncounterDirector {
 
   hear(event: SoundEvent) {
     if (this.responder?.responding) {
-      if (this.responder.hear(event) && event.source !== 'machinery') this.playerSignal = true
+      if (this.responder.hear(event)) {
+        if (event.source !== 'machinery') this.playerSignal = true
+        return
+      }
+      if (event.source !== 'terminal') return
+      // An existing, distant investigation cannot swallow the terminal alarm.
+      const former = this.responder
+      const nearer = this.creatures.filter((creature) => creature !== former)
+        .sort((a, b) => b.audibility(event) - a.audibility(event))[0]
+      if (nearer?.hear(event)) {
+        former.disengage()
+        this.responder = nearer
+        this.playerSignal = true
+      }
       return
     }
-    if (this.time < this.releaseAt) return
+    if (this.time < this.releaseAt && event.source !== 'terminal') return
     let best: CreatureAI | undefined
-    let score = 0.075
+    let score = 0.12
     for (const creature of this.creatures) {
       const audible = creature.audibility(event)
       if (audible > score) {
@@ -40,9 +55,17 @@ export class EncounterDirector {
     }
   }
 
-  update(dt: number) {
+  attackerAt(player: Point) {
+    const creature = this.responder
+    if (!creature || !this.playerSignal || creature.state !== 'chase') return
+    const { x, z } = creature.pose
+    if (Math.hypot(x - player.x, z - player.z) > creature.profile.reach) return
+    if (!segmentBlocked({ x, y: 0.75, z }, player, occluders)) return creature
+  }
+
+  update(dt: number, escaping = false) {
     this.time += dt
-    for (const creature of this.creatures) creature.update(dt)
+    for (const creature of this.creatures) creature.update(dt, undefined, 0, escaping)
     if (this.responder && !this.responder.responding) {
       this.responder = undefined
       this.playerSignal = false

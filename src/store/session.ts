@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import type { areaAt } from '../world/Forest'
 
-type Mode = 'title' | 'playing' | 'paused' | 'victory'
+type Mode = 'title' | 'playing' | 'paused' | 'victory' | 'dead'
+export type RunStats = { seconds: number; scans: number; hits: number; health: number }
+const initialMission = 'Awakening - Use Space to scan the room'
+
 type Settings = {
   sensitivity: number
   volume: number
@@ -14,6 +17,10 @@ type Session = Settings & {
   setArea: (area: ReturnType<typeof areaAt>) => void
   awareness: 'Undetected' | 'Sound investigated' | 'Pursuit' | 'Searching'
   noise: number
+  health: number
+  stats?: RunStats
+  setHealth: (health: number) => void
+  setStats: (stats: RunStats) => void
   mission: string
   setMission: (mission: string) => void
   setAwareness: (awareness: Session['awareness'], noise: number) => void
@@ -32,7 +39,10 @@ export const useSession = create<Session>((set) => ({
   setArea: (area) => set({ area }),
   awareness: 'Undetected',
   noise: 0,
-  mission: 'Find the Kiro logo · Send a pulse · E to pick up',
+  health: 100,
+  setHealth: (health) => set({ health }),
+  setStats: (stats) => set({ stats }),
+  mission: initialMission,
   setMission: (mission) => set({ mission }),
   setAwareness: (awareness, noise) => set({ awareness, noise }),
   pulseCount: 0,
@@ -43,7 +53,7 @@ export const useSession = create<Session>((set) => ({
   micError: undefined,
   setMode: (mode) => set({ mode }),
   recordPulse: () => set((state) => ({ pulseCount: state.pulseCount + 1 })),
-  clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0, mission: 'Find the Kiro logo · Send a pulse · E to pick up' }),
+  clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0, mission: initialMission, health: 100, stats: undefined }),
   setSettings: (settings) => set(settings),
   setMicError: (reason) => set({ micError: reason, micEnabled: false }),
 }))

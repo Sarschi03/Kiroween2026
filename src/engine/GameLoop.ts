@@ -22,8 +22,9 @@ export class GameLoop {
     this.previous = now
     this.accumulator += Math.min(0.1, elapsed)
     while (this.accumulator >= this.step) {
-      this.update(this.step)
       this.accumulator -= this.step
+      this.update(this.step)
+      if (!this.frame) return
     }
     this.draw()
     this.frame = requestAnimationFrame(this.tick)

@@ -3,6 +3,7 @@ attribute vec2 toneAndSeed;
 uniform float pixelRatio;
 uniform vec3 origin;
 uniform float elapsed;
+uniform float held;
 uniform float strength;
 uniform float radius;
 uniform float speed;
@@ -28,7 +29,7 @@ void main() {
   float duration = fade * variation.w;
   float retention = mix(1.0, tone > 2.5 ? 0.86 : 0.57, smoothstep(0.16, 1.0, normalizedRange));
 
-  if (age <= 0.0 || age >= duration || dropout > retention) {
+  if ((held < 0.5 && (age <= 0.0 || age >= duration)) || dropout > retention) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 1.0;
     signalStrength = 0.0;
@@ -41,8 +42,12 @@ void main() {
   float attenuation = mix(1.0, 0.22, normalizedRange / (0.48 + 0.52 * normalizedRange));
   float frontAge = age / edgeWidth;
   float crest = smoothstep(0.0, 0.26, frontAge) * (1.0 - smoothstep(0.3, 1.4, frontAge));
-  float trail = smoothstep(0.0, 0.28, frontAge) * pow(1.0 - age / duration, 2.05);
+  float trail = smoothstep(0.0, 0.28, frontAge) * pow(clamp(1.0 - age / duration, 0.0, 1.0), 2.05);
   float envelope = 0.65 * crest * (1.0 - age / duration) + trail * 0.47;
+  if (held > 0.5) {
+    crest = 0.0;
+    envelope = 0.46 * (1.0 - smoothstep(0.78, 1.0, normalizedRange));
+  }
   signalStrength = strength * reflection * attenuation * envelope * variation.y * variation.z;
   returnRange = distance;
   surfaceTone = tone;

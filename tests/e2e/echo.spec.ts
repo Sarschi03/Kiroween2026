@@ -193,7 +193,7 @@ test('walking sends cyan pulses and a nearby panel returns amber', async ({ page
 })
 
 test('starts quietly and escalates repeated signals near a hunter', async ({ page }, testInfo) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   // Replay a known patrol layout for this scripted hearing scenario.
   await page.addInitScript(() => {
     Object.defineProperty(crypto, 'getRandomValues', {
@@ -204,7 +204,7 @@ test('starts quietly and escalates repeated signals near a hunter', async ({ pag
   await page.clock.install({ time })
   await page.clock.pauseAt(new Date(time.valueOf() + 1000))
   await startWithKeyboard(page)
-  await page.clock.runFor(15_000)
+  await page.clock.runFor(26_000)
   await expect(page.locator('.awareness')).toContainText('Undetected')
   expect((await scanColors(page)).monster).toBeLessThan(8)
   await page.keyboard.press('Space')
@@ -251,4 +251,48 @@ test('the mouse turns the scene with pointer lock denied', async ({ page }) => {
   await page.mouse.move(870, 280)
   const after = await page.locator('canvas.view').screenshot()
   expect(before.equals(after)).toBe(false)
+})
+
+test('holds the voice reveal during sustained speech and pulses once for a short sound', async ({ page }) => {
+  test.setTimeout(60_000)
+  const time = new Date()
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
+  await page.addInitScript(() => {
+    const input = { rms: 0 }
+    window.addEventListener('mock-voice', (event) => {
+      input.rms = (event as CustomEvent<number>).detail
+    })
+    navigator.mediaDevices.getUserMedia = async () => {
+      const fixture = new AudioContext()
+      return fixture.createMediaStreamDestination().stream
+    }
+    AnalyserNode.prototype.getFloatTimeDomainData = (buffer) => buffer.fill(input.rms)
+  })
+  await startWithKeyboard(page)
+  await page.keyboard.press('Escape')
+  await page.getByRole('checkbox', { name: /voice input/i }).check()
+  await page.clock.runFor(950)
+  await page.getByRole('button', { name: 'Resume' }).focus()
+  await page.keyboard.press('Enter')
+  const sound = (level: number) => page.evaluate((detail) => {
+    window.dispatchEvent(new CustomEvent('mock-voice', { detail }))
+  }, level)
+
+  await sound(0.06)
+  await page.clock.runFor(700)
+  expect((await scanColors(page)).total).toBeGreaterThan(100)
+  await page.clock.runFor(1800)
+  expect((await scanColors(page)).total).toBeGreaterThan(100)
+  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+  await sound(0)
+  await page.clock.runFor(500)
+  expect((await scanColors(page)).total).toBeLessThan(30)
+
+  await sound(0.06)
+  await page.clock.runFor(65)
+  await sound(0)
+  await page.clock.runFor(450)
+  await expect(page.getByRole('status')).toContainText('1')
+  expect((await scanColors(page)).total).toBeGreaterThan(100)
 })

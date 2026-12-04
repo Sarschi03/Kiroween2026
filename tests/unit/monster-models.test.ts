@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { monsterPlacements } from '../../src/world/Monsters'
 import { walls } from '../../src/world/Level'
+import { createSoundEvent } from '../../src/audio/SoundEvent'
+import { CreatureAI } from '../../src/creatures/CreatureAI'
+import { MonsterClouds } from '../../src/rendering/MonsterClouds'
 import { createMonsterGeometry } from '../../src/rendering/MonsterModels'
 
 describe('monster point clouds', () => {
@@ -54,5 +57,26 @@ it('keeps one spider pack in the forest and lone hunters inside the facility', (
     expect(walls.some(({ min, max }) =>
       placement.x > min.x && placement.x < max.x && placement.z > min.z && placement.z < max.z,
     )).toBe(false)
+  }
+})
+
+it('keeps a moving creature visible while its next echo is travelling, then fades', () => {
+  const clouds = new MonsterClouds()
+  const pose = new CreatureAI(0).pose
+  const origin = { x: pose.x + 0.9, y: 1.2, z: pose.z }
+  const visible = (time: number) => {
+    clouds.update(time, false, [pose])
+    return clouds.points.children[0]!.visible
+  }
+  try {
+    clouds.onPulse(createSoundEvent(origin, 1, 'manual', 0), [pose], 0)
+    expect(visible(0.01)).toBe(false)
+    expect(visible(0.3)).toBe(true)
+    clouds.onPulse(createSoundEvent(origin, 0.6, 'microphone', 0.35), [pose], 0.35)
+    expect(visible(0.36)).toBe(true)
+    expect(visible(0.41)).toBe(true)
+    expect(visible(3)).toBe(false)
+  } finally {
+    clouds.dispose()
   }
 })

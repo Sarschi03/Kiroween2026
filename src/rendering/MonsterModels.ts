@@ -80,6 +80,7 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
       body([0, 0.46, 0.71], [0.26, 0.17, 0.35], 360, 0, 0.72)
       for (const side of [-1, 1]) {
         for (let leg = 0; leg < 3; leg++) {
+          legPhase = 1 + ((leg + Number(side > 0)) % 2) * Math.PI
           const z = 0.39 - leg * 0.44
           const knee: Position = [side * (0.71 + (leg === 1 ? 0.16 : 0)), 0.61 - leg * 0.04, z - 0.22]
           const foot: Position = [side * (0.96 + (leg === 1 ? 0.18 : 0)), 0.075, z + 0.13]
@@ -87,6 +88,7 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
           limb(knee, foot, 0.078, 0.029, 150)
           limb(foot, [foot[0] + side * 0.08, 0.035, foot[2] + 0.22], 0.038, 0.009, 40, 0.58)
         }
+        legPhase = 0
         limb([side * 0.15, 0.43, 0.8], [side * 0.31, 0.28, 1.10], 0.062, 0.016, 105, 0.65)
       }
       for (let ridge = 0; ridge < 4; ridge++) {
@@ -147,12 +149,14 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
       limb([0, 0.88, -0.86], [0.16, 1.13, -1.45], 0.10, 0.018, 150)
       for (const side of [-1, 1]) {
         for (const z of [-0.63, 0.32]) {
+          legPhase = 1 + (Number(z > 0) === Number(side > 0) ? Math.PI : 0)
           const ankle: Position = [side * 0.3, 0.13, z - 0.11]
           const knee: Position = [side * 0.36, 0.45, z + 0.1]
           limb([side * 0.22, 0.83, z], knee, 0.145, 0.082, 155)
           limb(knee, ankle, 0.085, 0.052, 122)
           body([ankle[0], 0.08, ankle[2] + 0.07], [0.079, 0.056, 0.14], 78)
         }
+        legPhase = 0
         for (let tooth = 0; tooth < 4; tooth++) {
           const z = 0.91 + tooth * 0.095
           limb([side * 0.132, 0.97, z], [side * 0.119, 0.85, z + 0.027], 0.024, 0.004, 23, 0.92)
@@ -201,9 +205,11 @@ export function createMonsterGeometry(kind: MonsterKind, seed: number): BufferGe
       }
       for (const side of [-1, 1]) {
         for (const z of [-0.45, 0.28]) {
+          legPhase = 1 + (Number(z > 0) === Number(side > 0) ? Math.PI : 0)
           limb([side * 0.32, 0.50, z], [side * 0.57, 0.095, z + 0.10], 0.17, 0.095, 195)
           body([side * 0.57, 0.094, z + 0.14], [0.13, 0.073, 0.14], 100)
         }
+        legPhase = 0
       }
       break
   }

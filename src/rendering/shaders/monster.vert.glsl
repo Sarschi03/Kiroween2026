@@ -5,6 +5,9 @@ uniform float pixelRatio;
 uniform float stride;
 uniform float walking;
 uniform float motion;
+uniform float attack;
+uniform float contact;
+uniform float form;
 varying vec3 signature;
 
 void main() {
@@ -20,43 +23,53 @@ void main() {
   float leg = (1.0 - smoothstep(0.04, 0.82, position.y)) * outerLimb;
   float arm = smoothstep(0.28, 0.62, abs(position.x))
     * smoothstep(0.55, 1.05, position.y);
-  float stepCycle = gait + position.z * 2.0;
-  float stepSwing = side * sin(stepCycle);
-  float footLift = max(0.0, side * cos(stepCycle));
-  float impact = pow(max(0.0, sin(gait * 0.5 + 0.45)), 6.0);
-
+  float swing = side * sin(gait);
+  float lift = max(0.0, side * cos(gait));
+  float weightShift = sin(gait);
   vec3 pose = position;
-  pose.z += moving * leg * 0.15 * stepSwing;
-  pose.y += moving * leg * 0.09 * footLift;
-  pose.z -= moving * arm * 0.10 * side * sin(gait + 0.7);
 
-  // The chest, shoulders and head share one continuous transform.
-  float lean = moving * (0.035 + 0.025 * impact);
-  float twist = moving * 0.045 * sin(gait * 0.5);
-  float twistWeight = smoothstep(0.35, 1.45, position.y);
-  float angle = twist * twistWeight;
-  mat2 turn = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
-  pose.xz = turn * pose.xz;
-  pose.z += lean * position.y;
-  pose.y -= moving * torso * 0.035 * impact;
+  if (form < 0.5) {
+    // Roll the hips onto the planted foot; the opposite shoulder leads.
+    pose.z += moving * (leg * 0.21 * swing - arm * 0.20 * swing);
+    pose.y += moving * leg * 0.13 * lift * lift;
+    pose.x += moving * torso * 0.045 * weightShift;
+    pose.y -= moving * torso * 0.045 * cos(gait) * cos(gait);
+    float twist = moving * 0.10 * weightShift * torso;
+    pose.xz = mat2(cos(twist), -sin(twist), sin(twist), cos(twist)) * pose.xz;
+  } else if (form < 1.5) {
+    // A diagonal pair pushes back while the other pair lifts and returns.
+    float phase = stride * 10.0 + legPhase;
+    float extension = legPhase > 0.0 ? smoothstep(0.19, 0.63, abs(position.x))
+      * (1.0 - smoothstep(0.35, 0.75, position.y)) : 0.0;
+    float raised = max(0.0, cos(phase));
+    pose.z += moving * extension * 0.14 * sin(phase);
+    pose.y += moving * extension * 0.095 * raised * raised;
+    pose.y += moving * (1.0 - extension) * 0.018 * sin(2.0 * stride * 10.0);
+  } else if (form < 2.5) {
+    float hop = pow(max(0.0, sin(gait * 0.70)), 1.5);
+    pose.y += moving * (0.18 * hop - torso * 0.06 * (1.0 - hop));
+    pose.z -= moving * leg * 0.21 * hop;
+  } else {
+    float fringe = 1.0 - smoothstep(0.3, 1.95, position.y);
+    pose.x += moving * fringe * 0.12 * sin(gait * 0.37 - position.y);
+    pose.y += moving * 0.055 * sin(gait * 0.44);
+  }
   pose.x += motion * torso * 0.012 * sin(clock * 0.71);
   pose.y += motion * (torso + head * 0.25) * 0.008 * sin(clock * 1.2);
 
-  // A leg uses the same phase at every joint. Its root stays at the body.
-  if (legPhase > 0.0) {
-    float cycle = stride * 12.0 + legPhase;
-    float extension = smoothstep(0.13, 0.67, abs(position.x));
-    float swing = sin(cycle);
-    pose = position;
-    pose.z += moving * extension * 0.16 * swing;
-    pose.y += moving * extension * 0.12 * pow(max(0.0, cos(cycle)), 2.0);
-    pose.x += moving * extension * 0.035 * sign(position.x) * swing;
-  } else {
-    // Smooth, uneven shoulder recoil keeps the humanoid gait connected.
-    float recoil = sin(gait * 0.5) * (0.65 + 0.35 * sin(gait * 0.25 + 0.8));
-    pose.x += moving * torso * 0.052 * recoil;
-    pose.z += moving * torso * 0.05 * impact;
-  }
+  // The feet brace before contact. Use continuous weights across the mesh
+  // so the chest, head and jaws stay joined throughout the strike.
+  float release = contact * 0.75;
+  float brace = smoothstep(0.0, release, attack) * (1.0 - smoothstep(release, contact, attack));
+  float thrust = smoothstep(release, contact, attack) * (1.0 - smoothstep(contact, 1.0, attack));
+  float support = smoothstep(0.025, form == 1.0 ? 0.35 : 1.2, position.y);
+  float lead = form == 0.0 ? arm * smoothstep(-0.2, 0.45, position.x)
+    : smoothstep(0.0, 0.8, position.z) * support;
+  float extension = (0.32 * support + 0.30 * lead) * motion;
+  pose.z += extension * (thrust - 0.46 * brace);
+  pose.y += motion * support * (0.08 * thrust - 0.12 * brace);
+  pose.x -= motion * lead * 0.14 * thrust;
+  if (form == 2.0) pose.y += motion * 0.19 * thrust;
 
   vec4 viewPosition = modelViewMatrix * vec4(pose, 1.0);
   gl_Position = projectionMatrix * viewPosition;

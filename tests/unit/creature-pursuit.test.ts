@@ -75,6 +75,33 @@ describe('sound-driven encounters', () => {
     }
   })
 
+  it.each([false, true])('telegraphs one strike and checks contact again after a dodge (%s)', (dodge) => {
+    const director = new EncounterDirector()
+    director.hear(pulse(0))
+    for (let i = 0; i < 36; i++) director.update(1 / 60)
+    director.hear(pulse(0.6))
+    const brute = director.creatures[0]!
+    expect(brute.state).toBe('chase')
+    let hits = 0
+    const origin = { ...brute.pose }
+    for (let i = 0; i < 70; i++) {
+      const player = dodge && i >= 8 ? spawn : point
+      const hit = director.update(1 / 60, false, player)
+      if (hit) {
+        expect(brute.pose.attack).toBeGreaterThanOrEqual(0.44)
+        hits++
+      }
+      if (i === 6) {
+        expect(brute.pose.attack).toBeGreaterThan(0)
+        expect(brute.pose.attack).toBeLessThan(0.44)
+        expect(hits).toBe(0)
+        expect(brute.pose.x).toBe(origin.x)
+        expect(brute.pose.z).toBe(origin.z)
+      }
+    }
+    expect(hits).toBe(dodge ? 0 : 1)
+  })
+
   it('makes a single training pulse attract at most one distant investigation', () => {
     const director = new EncounterDirector()
     director.hear(pulse(0, spawn))

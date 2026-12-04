@@ -80,3 +80,9 @@ Telemetry updates mission text at the existing throttled rate. Delivery freezes 
 The older delivery-only ending is superseded by Objectives. The current hatch in the main corridor is inspected first. DeliveryObjective retains pickup, carrying, randomized broadcasts and installation. Objectives owns power-up, escape, health and terminal outcomes. A dedicated terminal sound uses full normalized intensity and a longer/brighter visual profile. The encounter director can transfer its single responder to a creature that hears the alarm if its current responder cannot hear it. Creatures still follow remembered sound locations and must have line of sight and contact range to deal damage.
 
 VoiceScan distinguishes a short sound from sustained voice after calibration. A reserved GPU scan holds the same sampled surfaces visible without wave timing. Its occlusion selection refreshes on a bounded cadence while the player speaks. Held voice uses separate, slower sound updates for hearing. Brief sounds still follow the ordinary wave path. Mic data stays on-device.
+
+### Creature motion and input feedback
+
+Creatures steer toward their next route waypoint and slow down through turns. Travel distance drives the gait. The simulation owns a species-paced attack clock and locks its heading to the observed contact position. The shader and damage check share the impact fraction. A strike has one contact opportunity followed by recovery. A newly emitted echo preserves the previous visible monster return during travel.
+
+The microphone samples local RMS above a calibrated room floor. Attack and release smoothing use elapsed milliseconds. The gated amplitude drives voice reveal and an independently throttled live microphone meter in settings and play. The emitted-noise meter combines live speech with the fading peak from player and carried-Core events. Hearing updates retain their own cadence.

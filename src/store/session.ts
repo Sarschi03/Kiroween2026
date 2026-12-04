@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { MicStatus } from '../audio/Microphone'
 import type { areaAt } from '../world/Forest'
 
 type Mode = 'title' | 'playing' | 'paused' | 'victory' | 'dead'
@@ -9,6 +10,7 @@ type Settings = {
   sensitivity: number
   volume: number
   reducedMotion: boolean
+  micSensitivity: number
   micEnabled: boolean
 }
 type Session = Settings & {
@@ -25,6 +27,9 @@ type Session = Settings & {
   setMission: (mission: string) => void
   setAwareness: (awareness: Session['awareness'], noise: number) => void
   pulseCount: number
+  micStatus: MicStatus
+  micLevel: number
+  setMicReading: (micStatus: MicStatus, micLevel: number) => void
   micError: 'denied' | 'unsupported' | undefined
   setMode: (mode: Mode) => void
   recordPulse: () => void
@@ -49,11 +54,16 @@ export const useSession = create<Session>((set) => ({
   sensitivity: 1,
   volume: 0.65,
   reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  micSensitivity: 1,
   micEnabled: false,
+  micStatus: 'off',
+  micLevel: 0,
+  setMicReading: (micStatus, micLevel) => set((state) =>
+    state.micLevel === micLevel && state.micStatus === micStatus ? state : { micStatus, micLevel }),
   micError: undefined,
   setMode: (mode) => set({ mode }),
   recordPulse: () => set((state) => ({ pulseCount: state.pulseCount + 1 })),
   clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0, mission: initialMission, health: 100, stats: undefined }),
-  setSettings: (settings) => set(settings),
+  setSettings: (settings) => set(settings.micEnabled ? { ...settings, micError: undefined } : settings),
   setMicError: (reason) => set({ micError: reason, micEnabled: false }),
 }))

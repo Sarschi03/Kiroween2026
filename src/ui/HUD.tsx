@@ -1,4 +1,5 @@
 import { useSession } from '../store/session'
+import { MicLevel } from './MicLevel'
 import { Minimap } from './Minimap'
 
 export function HUD() {
@@ -16,21 +17,21 @@ export function HUD() {
         <span><kbd>WASD</kbd> Move</span>
         <span><kbd>Mouse</kbd> Look</span>
         <span><kbd>Space</kbd> Pulse</span><span><kbd>C</kbd> Move quietly</span>
-        <span><kbd>Esc</kbd> Pause</span>
+        <span><kbd>Esc</kbd> {micEnabled ? 'Pause' : 'Pause / enable mic'}</span>
         <span><kbd>E</kbd> Interact</span>
-        {micEnabled && <span className="mic-active">Voice on</span>}
       </div>
-      <div className="location" aria-live="polite">{area}</div>
+      {area !== 'Facility' && <div className="location">{area}</div>}
       <div className="mission" aria-label="Delivery objective">
         <p>{mission}</p>
       </div>
       <div className="readout" role="status">
-        {pulseCount === 0 ? 'Send a pulse to find the corridor.' : `Pulses sent · ${pulseCount}`}
+        {pulseCount > 0 && `Pulses sent · ${pulseCount}`}
       </div>
       <div className="awareness" data-alert={awareness !== 'Undetected'}>
         <span aria-live="polite">{awareness}</span>
         <label>Health <meter min="0" max="100" low={30} value={health} aria-label="Health" /> {health}%</label>
-        <label>Noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>
+        <label>Emitted noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>
+        {micEnabled && <MicLevel />}
       </div>
       <Minimap />
     </div>

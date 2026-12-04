@@ -9,7 +9,10 @@
  *  - Works identically without mic; keyboard Space is an equivalent.
  */
 
+export type MicStatus = 'off' | 'requesting' | 'calibrating' | 'listening'
 export type MicrophoneOptions = {
+  sensitivity: () => number
+  onLevel: (status: MicStatus, level: number) => void
   /** Called when access is denied or the device is unsupported. */
   onError: (reason: 'denied' | 'unsupported') => void
 }
@@ -23,13 +26,7 @@ const NOISE_FLOOR_DEFAULT = 0.0015
  * Minimum RMS above noise floor to count as "speaking".
  * Reject background noise and breathing after calibration.
  */
-const THRESHOLD = 0.008
-
-/**
- * Smoothing on RMS (0 = no smoothing, 1 = never changes).
- * Near-instant response.
- */
-const SMOOTH = 0.2
+const THRESHOLD = 0.0068
 
 /**
  * Scale factor mapping (RMS above floor) → intensity 0–1.
@@ -47,6 +44,9 @@ export class Microphone {
   private smoothedRms = 0
   private request = 0
   private pending = false
+  private lastSampleAt = 0
+  private nextMeterAt = 0
+  private meterPeak = 0
   private calibratingUntil = 0
   private calibration: number[] = []
   intensity = 0
@@ -64,6 +64,7 @@ export class Microphone {
     }
     const request = ++this.request
     this.pending = true
+    this.options.onLevel('requesting', 0)
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -77,6 +78,7 @@ export class Microphone {
     } catch {
       if (request === this.request) {
         this.pending = false
+        this.options.onLevel('off', 0)
         this.options.onError('denied')
       }
       return
@@ -104,7 +106,9 @@ export class Microphone {
     this.source.connect(this.analyser)
     // Calibrate noise floor over the first 800 ms.
     this.calibration = []
-    this.calibratingUntil = performance.now() + 800
+    this.lastSampleAt = performance.now()
+    this.calibratingUntil = this.lastSampleAt + 800
+    this.options.onLevel('calibrating', 0)
     this.loop()
   }
 
@@ -123,6 +127,9 @@ export class Microphone {
     this.analyser = undefined
     this.context = undefined
     this.smoothedRms = 0
+    this.meterPeak = 0
+    this.nextMeterAt = 0
+    this.options.onLevel('off', 0)
   }
 
   get isEnabled(): boolean {
@@ -146,18 +153,29 @@ export class Microphone {
     this.rafId = requestAnimationFrame(() => this.loop())
 
     const raw = this.rms()
-    if (performance.now() < this.calibratingUntil) {
+    const now = performance.now()
+    const dt = Math.max(1, now - this.lastSampleAt)
+    this.lastSampleAt = now
+    if (now < this.calibratingUntil) {
       this.calibration.push(raw)
       return
     }
     if (this.calibration.length) {
       this.calibration.sort((a, b) => a - b)
-      this.noiseFloor = Math.max(NOISE_FLOOR_DEFAULT, this.calibration[Math.floor(this.calibration.length * 0.7)]!)
+      this.noiseFloor = Math.max(NOISE_FLOOR_DEFAULT, this.calibration[Math.floor(this.calibration.length * 0.30)]!)
       this.calibration = []
     }
-    this.smoothedRms = SMOOTH * this.smoothedRms + (1 - SMOOTH) * raw
-    const above = Math.max(0, this.smoothedRms - this.noiseFloor)
+    const responseMs = raw > this.smoothedRms ? 12 : 28
+    this.smoothedRms += (raw - this.smoothedRms) * (1 - Math.exp(-dt / responseMs))
+    const above = Math.max(0, this.smoothedRms - this.noiseFloor) * this.options.sensitivity()
     const threshold = this.intensity > 0 ? THRESHOLD * 0.65 : THRESHOLD
     this.intensity = above >= threshold ? Math.min(1, 0.17 + above / INTENSITY_SCALE) : 0
+    // Peak within each display interval so even a short clap registers in the HUD.
+    this.meterPeak = Math.max(this.meterPeak, this.intensity)
+    if (now >= this.nextMeterAt) {
+      this.options.onLevel('listening', Math.round(this.meterPeak * 100) / 100)
+      this.nextMeterAt = now + 65
+      this.meterPeak = 0
+    }
   }
 }

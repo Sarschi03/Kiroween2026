@@ -13,25 +13,9 @@
 * { box-sizing: border-box; }
 body { margin: 0; overflow: hidden; }
 button, input { font: inherit; }
-button {
-  padding: .74rem 1.15rem;
-  border: 1px solid rgba(255,255,255,0.4);
-  border-radius: 0;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  transition: border-color 0.25s, background 0.25s;
-}
-button:hover { border-color: #fff; background: rgba(255,255,255,0.07); }
 :focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
 .view:focus-visible { outline: none; }
 .view:focus-visible ~ .hud .reticle { box-shadow: 0 0 0 2px rgba(255,255,255,0.3); }
-/* .primary is kept for compatibility but styled as plain white now */
-.primary { border-color: #fff; color: #fff; }
-.primary span { padding-left: 1.4rem; }
 .stage, .view, .overlay, .hud { position: fixed; inset: 0; }
 .view { width: 100%; height: 100%; display: block; }
 .overlay { overflow: auto; display: grid; place-items: center; }
@@ -44,32 +28,28 @@ button:hover { border-color: #fff; background: rgba(255,255,255,0.07); }
   position: absolute; left: 1.2rem; right: 1.2rem; bottom: 1.2rem;
   display: flex; gap: .55rem 1.15rem; flex-wrap: wrap;
   color: var(--muted);
-  letter-spacing: 0.06em;
 }
 kbd { color: var(--signal); font: inherit; }
 .readout {
   position: absolute; top: 1.1rem; left: 1.2rem; padding: .45rem .65rem;
   background: rgba(0,0,0,0.85); color: var(--echo);
-  letter-spacing: 0.08em;
 }
+.readout:empty { display: none; }
 .location {
   position: absolute; top: 1.1rem; right: 1.2rem; padding: .45rem .65rem;
   color: var(--signal); background: rgba(0,0,0,0.85);
-  letter-spacing: 0.08em;
 }
-@media (max-width: 34rem) { .location { top: 3.3rem; right: auto; left: 1.2rem; border-right: 0; border-left: 1px solid rgba(255,255,255,0.3); } }
 .pause { background: rgba(0,0,0,0.92); }
-.pause-content { width: min(32rem, 88vw); padding: 2rem 0; }
+.pause-content { width: min(34rem, 90vw); padding: 2rem 0; }
 .pause h1 {
   font-size: clamp(2.5rem, 8vw, 5rem);
   font-weight: 100;
-  letter-spacing: 0.18em;
   line-height: 1;
   margin: 0 0 1.75rem;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: #fff;
 }
-.pause-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.3rem; }
+.pause-actions { display: flex; justify-content: center; gap: .65rem; flex-wrap: wrap; margin-top: clamp(2.5rem, 8vh, 5.5rem); }
 .settings { display: grid; gap: .9rem; margin: 0; border: 1px solid var(--stroke); padding: .9rem 1rem 1.15rem; }
 .settings legend { color: var(--muted); padding-inline: .45rem; font-family: "Courier New", Courier, monospace; }
 .settings label { display: grid; grid-template-columns: 1fr minmax(4.5rem, 40%); gap: .8rem; align-items: center; }
@@ -96,7 +76,7 @@ kbd { color: var(--signal); font: inherit; }
 
 .awareness {
   position: absolute;
-  top: 4.5rem;
+  top: 3.5rem;
   left: 1.2rem;
   display: grid;
   gap: .4rem;
@@ -106,8 +86,6 @@ kbd { color: var(--signal); font: inherit; }
   background: #050709c9;
 }
 .awareness[data-alert="true"] > span { color: #ff9a9a; }
-.awareness label { display: flex; gap: .7rem; align-items: center; }
-.awareness meter { width: 7rem; height: .6rem; accent-color: var(--echo); }
 .mission { position: absolute; top: 5.2rem; right: 2rem; width: min(23rem, 42vw); text-align: right; color: var(--signal); font-size: .78rem; line-height: 1.6; }
 .mission p { margin: .4rem 0; }
 @media (max-width: 700px) { .mission { top: 7rem; right: 1rem; width: 43vw; font-size: .67rem; } }
@@ -119,3 +97,9 @@ kbd { color: var(--signal); font: inherit; }
 [data-reduced-motion="true"] .ending, [data-reduced-motion="true"] .ending .pause-content { animation: none; }
 .run-stats { display: grid; grid-template-columns: 1fr auto; gap: .6rem 1rem; }
 .run-stats dd { margin: 0; }
+
+.awareness label, .mic-level label { display: grid; grid-template-columns: 7rem 6rem auto; align-items: center; gap: .45rem; }
+.awareness meter, .mic-level meter { width: 100%; height: .7rem; }
+.settings .mic-level { color: var(--muted); font-size: .85rem; }
+.pause h1 { letter-spacing: -.025em; }
+@media (max-width: 35rem) { .pause-actions > button { flex: 1 1 100%; } }

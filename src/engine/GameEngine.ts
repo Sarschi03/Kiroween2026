@@ -46,7 +46,7 @@ export class GameEngine {
   private readonly unsubscribe: () => void
   private clock = 0
   private lastNoise = 0
-  private lastNoiseAt = -Infinity
+  private lastNoiseAt = 0
   private nextTelemetry = 0
   private lastPulse = -Infinity
   private lastInteraction = -Infinity
@@ -62,6 +62,8 @@ export class GameEngine {
 
   constructor(canvas: HTMLCanvasElement) {
     this.mic = new Microphone({
+      sensitivity: () => useSession.getState().micSensitivity,
+      onLevel: (status, level) => useSession.getState().setMicReading(status, level),
       onError: (reason) => {
         console.warn('Microphone unavailable:', reason)
         useSession.getState().setMicError(reason)
@@ -105,15 +107,12 @@ export class GameEngine {
       // Simulate every creature.
       const playerPos = this.player.camera.position
       const escaping = this.objectives.phase === 'escape' || this.objectives.phase === 'powering'
-      this.encounters.update(dt, escaping)
-      if (this.clock >= safeOpening) {
-        const attacker = this.encounters.attackerAt(playerPos)
-        if (attacker && this.objectives.takeHit(attacker.profile.damage, this.clock)) {
-          useSession.getState().setHealth(this.objectives.health)
-          if (this.objectives.phase === 'dead') {
-            this.finish('dead')
-            return
-          }
+      const attacker = this.encounters.update(dt, escaping, this.clock >= safeOpening ? playerPos : undefined)
+      if (attacker && this.objectives.takeHit(attacker.profile.damage, this.clock)) {
+        useSession.getState().setHealth(this.objectives.health)
+        if (this.objectives.phase === 'dead') {
+          this.finish('dead')
+          return
         }
       }
       const nearestThreat = Math.min(...this.encounters.creatures.filter((creature) => creature.responding).map((creature) =>
@@ -140,10 +139,10 @@ export class GameEngine {
 
       if (this.clock >= this.nextTelemetry) {
         const session = useSession.getState()
-        const noise = Math.max(0, this.lastNoise * (1 - (this.clock - this.lastNoiseAt) / 1.6))
+        const noise = Math.max(this.mic.intensity, this.emittedNoise())
         session.setAwareness(this.encounters.awareness, noise)
         session.setMission(this.missionText())
-        this.nextTelemetry = this.clock + 0.15
+        this.nextTelemetry = this.clock + 0.10
       }
       const area = areaAt(playerPos)
       const session = useSession.getState()
@@ -243,7 +242,7 @@ export class GameEngine {
 
   private missionText() {
     const { phase, powerReadyAt } = this.objectives
-    if (phase === 'awakening') return 'Awakening - Scan with Space and follow the corridor to the exit'
+    if (phase === 'awakening') return 'Awakening - Find the emergency exit'
     if (phase === 'powering') return `Emergency systems restoring - Exit unlocks in ${Math.ceil(powerReadyAt - this.clock)}s`
     const carrying = this.delivery.status === 'carrying'
     const target = phase === 'retrieval' ? carrying ? logoDestination : logoPickup : emergencyExit
@@ -298,7 +297,7 @@ export class GameEngine {
       return
     }
     if (this.clock >= this.nextVoiceScan) {
-      this.rendering.setVoice(createSoundEvent(player, held, 'microphone', this.clock))
+      this.rendering.setVoice(createSoundEvent(player, held, 'microphone', this.clock), this.poses)
       this.nextVoiceScan = this.clock + 0.18
       this.voiceVisible = true
     }
@@ -319,6 +318,10 @@ export class GameEngine {
     })
   }
 
+  private emittedNoise() {
+    return Math.max(0, this.lastNoise * (1 - (this.clock - this.lastNoiseAt) / 1.1))
+  }
+
   private publishEvent(event: SoundEvent, playSonar: boolean, renderPulse = true) {
     this.movingObjects.hear(event)
     if (renderPulse) {
@@ -327,7 +330,7 @@ export class GameEngine {
       if (this.objectives.phase === 'retrieval') this.cargo.onPulse(event, this.delivery.status)
     }
     if (this.clock >= safeOpening || event.source === 'terminal') this.encounters.hear(event)
-    if (event.source !== 'machinery') {
+    if (event.source !== 'machinery' && event.source !== 'microphone' && event.intensity >= this.emittedNoise()) {
       this.lastNoise = event.intensity
       this.lastNoiseAt = this.clock
     }

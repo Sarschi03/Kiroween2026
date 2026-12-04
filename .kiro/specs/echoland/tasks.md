@@ -66,3 +66,5 @@
 - [x] 14.1. Codex — Randomize carried Kiro broadcasts between 4 and 9 simulation seconds, preserve the first five-second warning and pause behavior, and drive the logo flash from the actual emission timestamp. Requirement 7.3.
 
 - [x] 15. Codex - Complete the two-way facility and forest escape, health, threat pacing, sparse voice waves or held reveal, and the neutral objective HUD. Requirements 8.1 to 8.4.
+
+- [x] 16. Codex - Animate and time contact attacks, blend creature gaits through turns, expose live microphone input and refine pause, ending and HUD typography. Requirements 8.5 to 8.7.

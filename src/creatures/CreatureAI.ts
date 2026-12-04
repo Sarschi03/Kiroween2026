@@ -18,9 +18,12 @@ export const difficulty = {
   stalker: { tier: 'Very hard', speed: 2.46, reach: 0.94, damage: 24, hearing: 1 },
 } as const satisfies Record<MonsterKind, { tier: string; speed: number; reach: number; damage: number; hearing: number }>
 
-export type CreaturePose = GroundPoint & { index: number; yaw: number; distance: number; walking: boolean }
+export type CreaturePose = GroundPoint & { index: number; yaw: number; distance: number; walking: boolean; gaitWeight: number; attack: number }
 export type CreatureState = 'idle' | 'patrol' | 'investigate' | 'search' | 'chase' | 'return'
 const distanceBetween = (a: GroundPoint, b: GroundPoint) => Math.hypot(a.x - b.x, a.z - b.z)
+// The visual strike reaches full extension at this fraction of the swing.
+export const strikeContact = 0.44
+const signedTurn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const soundMemory = 4
 const searchDuration = 5
 
@@ -56,6 +59,34 @@ export class CreatureAI {
   private replanIn = 0
   private searchRemaining = 0
   private stuckFor = 0
+  private speed = 0
+  private strikeStarted = -Infinity
+  private strikeHeading = 0
+  private strikeResolved = false
+  private nextStrike = 0
+
+  private get strikeDuration() {
+    return 0.63 + this.profile.damage * 0.023
+  }
+
+  beginStrike(target: GroundPoint) {
+    if (this.state !== 'chase' || this.elapsed < this.nextStrike) return
+    this.strikeStarted = this.elapsed
+    this.nextStrike = this.elapsed + this.strikeDuration + 0.65
+    this.strikeHeading = Math.atan2(target.x - this.pose.x, target.z - this.pose.z)
+    this.strikeResolved = false
+  }
+
+  consumeStrikeContact() {
+    if (this.strikeResolved || this.pose.attack < strikeContact) return false
+    this.strikeResolved = true
+    return true
+  }
+
+  facesTarget(target: GroundPoint) {
+    const direction = Math.atan2(target.x - this.pose.x, target.z - this.pose.z)
+    return distanceBetween(this.pose, target) < 0.15 || Math.abs(signedTurn(this.pose.yaw, direction)) < 0.95
+  }
 
   constructor(placementIndex: number, runSeed = 0) {
     this.placementIndex = placementIndex
@@ -67,7 +98,7 @@ export class CreatureAI {
       .map(({ x, z }) => ({ x, z }))
     const start = runSeed === 0 ? placement : this.patrolStops[Math.floor(this.random() * this.patrolStops.length)] ?? placement
     this.anchor = { x: start.x, z: start.z }
-    this.pose = { index: placementIndex, ...this.anchor, yaw: placement.yaw, distance: 0, walking: false }
+    this.pose = { index: placementIndex, ...this.anchor, yaw: placement.yaw, distance: 0, walking: false, gaitWeight: 0, attack: 0 }
     this.waitUntil = 8 + this.random() * 5
   }
 
@@ -80,6 +111,8 @@ export class CreatureAI {
   }
 
   disengage() {
+    this.strikeStarted = -Infinity
+    this.pose.attack = 0
     this.state = 'return'
     this.route = []
     this.replanIn = 0
@@ -127,7 +160,21 @@ export class CreatureAI {
       this.suspicion = Math.max(0, this.suspicion - dt * 0.075)
     }
 
+    const swing = (this.elapsed - this.strikeStarted) / this.strikeDuration
+    this.pose.attack = swing < 1 ? swing : 0
+    const gaitTarget = this.pose.walking && swing >= 1 ? 1 : 0
+    this.pose.gaitWeight += (gaitTarget - this.pose.gaitWeight) * (1 - Math.exp(-dt * 10))
+    if (swing < 1) {
+      this.pose.walking = false
+      this.speed = 0
+      if (swing < strikeContact) {
+        const turn = signedTurn(this.pose.yaw, this.strikeHeading)
+        this.pose.yaw += Math.max(-7 * dt, Math.min(7 * dt, turn))
+      }
+      return
+    }
     if (this.state === 'idle') {
+      this.speed = 0
       this.pose.walking = false
       if (this.elapsed >= this.waitUntil) this.state = 'patrol'
       return
@@ -175,6 +222,7 @@ export class CreatureAI {
     while (this.route[0] && distanceBetween(this.pose, this.route[0]) < 0.09) this.route.shift()
     const target = this.route[0]
     if (!target) {
+      this.speed = 0
       this.pose.walking = false
       return
     }
@@ -185,13 +233,18 @@ export class CreatureAI {
       : 0.88 + 0.12 * Math.sin(this.elapsed * 4 + this.placementIndex) ** 2
     const urgency = escaping ? 1.12 : 1
     const speed = this.profile.speed * gait * urgency * (chasing ? 1 : this.state === 'investigate' ? 0.57 : 0.34)
-    const stride = Math.min(distance, speed * dt)
     const dx = (target.x - this.pose.x) / distance
     const dz = (target.z - this.pose.z) / distance
+    const turn = signedTurn(this.pose.yaw, Math.atan2(dx, dz))
+    const turnLimit = dt * (chasing ? 5 : 3.6)
+    // Slow down to plant and pivot at a sharp corner. Translation still follows
+    // the clearance-checked path, so smoothing cannot cut through a wall.
+    const facing = Math.max(0, Math.cos(turn))
+    const desiredSpeed = speed * facing
+    this.speed += (desiredSpeed - this.speed) * (1 - Math.exp(-dt * 8))
+    const stride = Math.min(distance, this.speed * dt)
     const next = moveWithCollision(this.pose, { x: dx * stride, z: dz * stride }, monsterRadius, walls)
     const travelled = distanceBetween(this.pose, next)
-    const turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.pose.yaw), Math.cos(Math.atan2(dx, dz) - this.pose.yaw))
-    const turnLimit = dt * (chasing ? 5 : 2.8)
     this.pose = {
       ...this.pose, ...next,
       yaw: this.pose.yaw + Math.max(-turnLimit, Math.min(turnLimit, turn)),

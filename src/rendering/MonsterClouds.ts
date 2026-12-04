@@ -1,5 +1,5 @@
 import { Group, Points, ShaderMaterial } from 'three'
-import type { CreaturePose } from '../creatures/CreatureAI'
+import { strikeContact, type CreaturePose } from '../creatures/CreatureAI'
 import type { SoundEvent } from '../audio/SoundEvent'
 import { pulseSpeed } from '../audio/SoundEvent'
 import { segmentBlocked } from '../player/Collision'
@@ -22,10 +22,21 @@ interface Cloud {
     pixelRatio: { value: number }
     stride: { value: number }
     walking: { value: number }
+    attack: { value: number }
     motion: { value: number }
     visibility: { value: number }
   }
   revealedAt: number
+  visibilityAtArrival: number
+  arrivals: number[]
+}
+
+function visibilityAt(cloud: Cloud, now: number) {
+  const age = now - cloud.revealedAt
+  if (age < REVEAL_DURATION) {
+    return cloud.visibilityAtArrival + (1 - cloud.visibilityAtArrival) * Math.min(1, age / 0.12)
+  }
+  return Math.max(0, 1 - (age - REVEAL_DURATION) / FADE_DURATION)
 }
 
 /**
@@ -41,6 +52,10 @@ export class MonsterClouds {
       stride: { value: 0 },
       walking: { value: 0 },
       motion: { value: 1 },
+      attack: { value: 0 },
+      contact: { value: strikeContact },
+      // Legged ground forms, leaper and floating mantle use distinct poses.
+      form: { value: { brute: 0, stalker: 0, spider: 1, crawler: 1, shellback: 1, maw: 1, hopper: 2, wraith: 3 }[kind] },
       visibility: { value: 0.0 },
     }
     const material = new ShaderMaterial({
@@ -61,7 +76,7 @@ export class MonsterClouds {
     points.frustumCulled = false
     points.renderOrder = 1e6
     this.points.add(points)
-    return { points, material, uniforms, revealedAt: -Infinity }
+    return { points, material, uniforms, revealedAt: -Infinity, visibilityAtArrival: 0, arrivals: [] }
   })
 
   update(now: number, reducedMotion: boolean, poses: readonly CreaturePose[]): void {
@@ -72,24 +87,25 @@ export class MonsterClouds {
         return
       }
 
-      const age = now - cloud.revealedAt
-      const revealing = age < REVEAL_DURATION
-      const fading = age < REVEAL_DURATION + FADE_DURATION
-
-      cloud.points.visible = fading && age >= 0
-      if (!fading) return
+      // Keep the previous return visible while a newer pulse is in flight.
+      while (cloud.arrivals.length && cloud.arrivals[0]! <= now) {
+        const arrival = cloud.arrivals.shift()!
+        cloud.visibilityAtArrival = visibilityAt(cloud, arrival)
+        cloud.revealedAt = arrival
+      }
+      const visibility = visibilityAt(cloud, now)
+      cloud.points.visible = visibility > 0
+      if (!cloud.points.visible) return
 
       cloud.points.position.set(pose.x, 0, pose.z)
       cloud.points.rotation.y = pose.yaw
       cloud.uniforms.stride.value = pose.distance
-      cloud.uniforms.walking.value = pose.walking ? 1 : 0
+      cloud.uniforms.walking.value = pose.gaitWeight
+      cloud.uniforms.attack.value = pose.attack
       cloud.uniforms.motion.value = reducedMotion ? 0.32 : 1
       cloud.uniforms.clock.value = reducedMotion ? 0 : now
 
-      const vis = revealing
-        ? Math.min(1, age / 0.12)                      // flash on
-        : 1 - (age - REVEAL_DURATION) / FADE_DURATION  // then fade
-      cloud.uniforms.visibility.value = Math.max(0, vis)
+      cloud.uniforms.visibility.value = visibility
     })
   }
 
@@ -109,7 +125,8 @@ export class MonsterClouds {
       if (dist > event.radius) return  // pulse doesn't reach this creature
       const arrival = event.timestamp + dist / pulseSpeed
       const effectiveReveal = Math.max(now, arrival)
-      if (effectiveReveal > cloud.revealedAt - 0.3) cloud.revealedAt = effectiveReveal
+      cloud.arrivals.push(effectiveReveal)
+      cloud.arrivals.sort((a, b) => a - b)
     })
   }
 

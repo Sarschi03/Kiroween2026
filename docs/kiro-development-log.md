@@ -115,3 +115,14 @@ The first 30 simulation seconds are protected. Weak movement and voice travel le
 Voice analysis uses a higher threshold, ambient calibration and noise suppression. Sustained voice holds a renderer scan and reports sound to AI at a slower cadence. Short sounds emit one wave after release. A deterministic browser microphone fixture verified both visual behaviors. Hardware microphone sensitivity still varies by device.
 
 Verification passed the production build and 69 unit/property tests. All 11 current browser scenarios passed across the regression run and focused reruns. The initial scripted escape return caught on forest collision geometry, so the browser route now corrects fixed-step rounding against the visible map marker. The complete keyboard route then passed through victory and restart. T3 offered no reasoning effort setting for Kiro, and the approved Sonnet 4.5 delegation failed before execution due to Kiro's monthly quota. Codex implemented the changes.
+
+## 2026-12-04 - Creature movement, voice levels and menus
+
+Codex implemented task 16. The T3 Kiro Sonnet 4.5 task ended before execution at the account's monthly quota. The registered Kiro options exposed mode selection only.
+
+The updated simulation eases movement through turns, plants the creature during a strike and checks its target at contact. Unit tests cover a hit and a dodge with identical starting conditions. WebGL checks exercise deformation across the body centreline and forward extension at impact. A visual inspection of the brute and spider in four successive poses confirmed the distinct shoulder strike and low pounce. Overlapping scans now preserve an existing creature return until the next wave arrives.
+
+The recognition threshold above the calibrated floor changed from 0.008 to 0.0068 RMS at default sensitivity. Settings and gameplay share a live microphone level, while the emitted-noise meter combines voice and player-generated sound. The browser delivery test caught an invalid starting meter value caused by multiplying zero by an infinite elapsed time. The corrected meter starts at zero, and the complete delivery and restart test passed. The microphone fixture exercises silence, soft input, louder speech, release and a brief sound. A physical microphone was unavailable for this check.
+
+Inspected the pause and caught layouts at 960 by 540 and compared their button styles with the Enter button in Chromium.
+Final verification passed the production build, all 72 Vitest tests and all 11 Chromium Playwright scenarios in one run. Vite reported the existing bundle-size advisory.

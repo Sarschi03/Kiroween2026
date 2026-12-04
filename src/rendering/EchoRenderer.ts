@@ -57,8 +57,9 @@ export class EchoRenderer {
     this.draw()
   }
 
-  setVoice(event?: SoundEvent) {
+  setVoice(event?: SoundEvent, poses: readonly CreaturePose[] = []) {
     this.particles.setVoice(event)
+    if (event) this.monsters.onPulse(event, poses, this.clock)
   }
 
   emit(event: SoundEvent, poses: readonly CreaturePose[]) {

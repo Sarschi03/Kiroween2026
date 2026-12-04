@@ -55,7 +55,7 @@ export class EncounterDirector {
     }
   }
 
-  attackerAt(player: Point) {
+  private attackerAt(player: Point) {
     const creature = this.responder
     if (!creature || !this.playerSignal || creature.state !== 'chase') return
     const { x, z } = creature.pose
@@ -63,13 +63,20 @@ export class EncounterDirector {
     if (!segmentBlocked({ x, y: 0.75, z }, player, occluders)) return creature
   }
 
-  update(dt: number, escaping = false) {
+  update(dt: number, escaping = false, player?: Point): CreatureAI | undefined {
+    const nearby = player && this.attackerAt(player)
+    if (nearby && player) nearby.beginStrike(player)
     this.time += dt
     for (const creature of this.creatures) creature.update(dt, undefined, 0, escaping)
+    // Check reach, facing and cover again at contact. A missed swing is spent.
+    const striker = this.responder
+    const hit = striker?.consumeStrikeContact() && player && striker === this.attackerAt(player)
+      && striker.facesTarget(player) ? striker : undefined
     if (this.responder && !this.responder.responding) {
       this.responder = undefined
       this.playerSignal = false
       this.releaseAt = this.time + 3
     }
+    return hit
   }
 }

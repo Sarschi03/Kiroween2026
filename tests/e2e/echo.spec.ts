@@ -12,7 +12,8 @@ async function startWithKeyboard(page: Page) {
   const enter = page.getByRole('button', { name: 'Enter' })
   await enter.focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+  await expect(page.getByLabel('Delivery objective')).toBeVisible()
+  await expect(page.locator('.readout')).toBeEmpty()
 }
 
 async function scanColors(page: Page) {
@@ -55,6 +56,7 @@ test('a pulse reveals the training room without an opening ambush and darkness r
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await startWithKeyboard(page)
+  await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveAttribute('value', '0')
   const idle = await scanColors(page)
   expect(idle.monster).toBeLessThan(8)
   const darkReturns = idle.total
@@ -88,7 +90,8 @@ test('supports keyboard-only movement, pause, resume and restart', async ({ page
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Restart' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+  await expect(page.getByLabel('Delivery objective')).toBeVisible()
+  await expect(page.locator('.readout')).toBeEmpty()
   await page.keyboard.press('Space')
   await expect(page.getByRole('status')).toHaveText('Pulses sent · 1')
 })
@@ -146,7 +149,7 @@ test('walks from the training room to the forest and back', async ({ page }, tes
   await page.keyboard.down('s')
   await page.clock.runFor(1800)
   await page.keyboard.up('s')
-  await expect(page.getByText('Facility', { exact: true })).toBeVisible()
+  await expect(page.locator('.location')).toHaveCount(0)
 })
 
 test('walking sends cyan pulses and a nearby panel returns amber', async ({ page }, testInfo) => {
@@ -241,7 +244,8 @@ test('the mouse turns the scene with pointer lock denied', async ({ page }) => {
   })
   await page.goto('/')
   await page.getByRole('button', { name: 'Enter' }).click()
-  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+  await expect(page.getByLabel('Delivery objective')).toBeVisible()
+  await expect(page.locator('.readout')).toBeEmpty()
   expect(await page.evaluate(() => document.pointerLockElement)).toBeNull()
   // Compare revealed geometry after a horizontal sweep, independent of creature position.
   await page.keyboard.press('Space')
@@ -273,20 +277,33 @@ test('holds the voice reveal during sustained speech and pulses once for a short
   await page.keyboard.press('Escape')
   await page.getByRole('checkbox', { name: /voice input/i }).check()
   await page.clock.runFor(950)
+  await expect(page.getByRole('meter', { name: 'Microphone input level' })).toHaveAttribute('value', '0')
   await page.getByRole('button', { name: 'Resume' }).focus()
   await page.keyboard.press('Enter')
   const sound = (level: number) => page.evaluate((detail) => {
     window.dispatchEvent(new CustomEvent('mock-voice', { detail }))
   }, level)
 
+  const mic = page.getByRole('meter', { name: 'Microphone input level' })
+  const level = async () => Number(await mic.getAttribute('value'))
+  await sound(0.005)
+  await page.clock.runFor(200)
+  expect(await level()).toBe(0)
+  await sound(0.0086)
+  await page.clock.runFor(350)
+  const quietLevel = await level()
+  expect(quietLevel).toBeGreaterThan(0)
   await sound(0.06)
   await page.clock.runFor(700)
+  expect(await level()).toBeGreaterThan(quietLevel)
   expect((await scanColors(page)).total).toBeGreaterThan(100)
   await page.clock.runFor(1800)
   expect((await scanColors(page)).total).toBeGreaterThan(100)
-  await expect(page.getByRole('status')).toHaveText('Send a pulse to find the corridor.')
+  await expect(page.getByLabel('Delivery objective')).toBeVisible()
+  await expect(page.locator('.readout')).toBeEmpty()
   await sound(0)
   await page.clock.runFor(500)
+  expect(await level()).toBe(0)
   expect((await scanColors(page)).total).toBeLessThan(30)
 
   await sound(0.06)

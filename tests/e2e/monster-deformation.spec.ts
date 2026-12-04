@@ -49,20 +49,28 @@ test('monster deformation keeps neighbouring body points together throughout its
     gl.uniformMatrix4fv(gl.getUniformLocation(program, 'modelViewMatrix'), false, identity)
     gl.uniformMatrix4fv(gl.getUniformLocation(program, 'projectionMatrix'), false, identity)
     set('pixelRatio', 1)
+    set('contact', 0.44)
     const measured = new Float32Array(positions.length)
     let largestGap = 0
+    let strikeExtension = 0
     gl.enable(gl.RASTERIZER_DISCARD)
     for (const motion of [0.32, 1]) {
       for (const walking of [0, 1]) {
         set('motion', motion)
         set('walking', walking)
         for (let frame = 0; frame < 80; frame++) {
+          set('form', frame % 4)
+          set('attack', (frame % 25) / 25)
           set('clock', frame / 10)
           set('stride', frame / 19)
           gl.beginTransformFeedback(gl.POINTS)
           gl.drawArrays(gl.POINTS, 0, positions.length / 3)
           gl.endTransformFeedback()
           gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, measured)
+          if (walking === 0 && motion === 1 && frame % 25 === 11) {
+            // The head moves toward the victim at contact even from a standstill.
+            strikeExtension = Math.max(strikeExtension, measured.at(-1)! - positions.at(-1)!)
+          }
           for (let i = 0; i < measured.length; i += 6) {
             largestGap = Math.max(largestGap, Math.hypot(
               measured[i]! - measured[i + 3]!,
@@ -80,8 +88,9 @@ test('monster deformation keeps neighbouring body points together throughout its
     gl.deleteProgram(program)
     gl.deleteShader(vertex)
     gl.deleteShader(fragment)
-    return { largestGap, error }
+    return { largestGap, strikeExtension, error }
   }, shader)
+  expect(result.strikeExtension).toBeGreaterThan(0.3)
   expect(result.error).toBe(0)
   expect(result.largestGap).toBeLessThan(0.001)
 })

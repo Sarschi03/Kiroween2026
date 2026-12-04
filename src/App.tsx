@@ -4,6 +4,7 @@ import { GameEngine } from './engine/GameEngine'
 import { useSession } from './store/session'
 import { HUD } from './ui/HUD'
 import { MainMenu } from './ui/MainMenu'
+import menu from './ui/MainMenu.module.css'
 import { Settings } from './ui/Settings'
 
 export default function App() {
@@ -65,8 +66,8 @@ export default function App() {
               </dl>
             )}
             <div className="pause-actions">
-              <button className="primary" autoFocus onClick={start}>New run</button>
-              <button onClick={leave}>Main menu</button>
+              <button className={menu.playBtn} autoFocus onClick={start}>New run</button>
+              <button className={menu.playBtn} onClick={leave}>Main menu</button>
             </div>
           </div>
         </main>
@@ -77,9 +78,9 @@ export default function App() {
             <h1 id="pause-title">Paused</h1>
             <Settings />
             <div className="pause-actions">
-              <button className="primary" ref={resumeButton} onClick={(event) => engine.current?.resume(event.detail > 0)}>Resume</button>
-              <button onClick={start}>Restart</button>
-              <button onClick={leave}>Main menu</button>
+              <button className={menu.playBtn} ref={resumeButton} onClick={(event) => engine.current?.resume(event.detail > 0)}>Resume</button>
+              <button className={menu.playBtn} onClick={start}>Restart</button>
+              <button className={menu.playBtn} onClick={leave}>Main menu</button>
             </div>
           </div>
         </main>

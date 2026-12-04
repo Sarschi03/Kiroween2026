@@ -91,3 +91,7 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 - 8.2. Installing the Core at the forest terminal emits a high-intensity unified sound event. The exit remains locked for 15 simulation seconds. Victory requires reaching and interacting with the powered exit. Discovery, retrieval and escape durations are play targets rather than additional timers.
 - 8.3. After the opening, hunting creatures can damage a player within reach and unobstructed line of sight. Damage and movement speed vary by species. Even when powered up, a hunter cannot outrun the player's normal walk. Death and victory show statistics and can start a clean run.
 - 8.4. Voice input shall reject quiet background sound after calibration. A short recognized sound shall emit one wave after release. Sustained voice shall keep one occluded scan visible until silence. Hearing updates are separately rate-limited through the existing sound event system.
+
+- 8.5. Pursuing creatures must telegraph a strike, check reach, facing and line of sight at impact, and deal damage at most once per swing. Their visible gait must follow displacement, with a reduced-motion option.
+- 8.6. A player enabling voice can check the calibrated microphone level in settings and during play. A quiet room shows zero, a louder voice raises the reading, and a short sound registers before the next sustained scan.
+- 8.7. Pause and ending screens use the title button style with a separate action row. The indoor area label and redundant opening pulse prompt are hidden.

@@ -1,9 +1,11 @@
 import { useSession } from '../store/session'
+import { MicLevel } from './MicLevel'
 
 export function Settings() {
   const sensitivity = useSession((state) => state.sensitivity)
   const volume = useSession((state) => state.volume)
   const reducedMotion = useSession((state) => state.reducedMotion)
+  const micSensitivity = useSession((state) => state.micSensitivity)
   const micEnabled = useSession((state) => state.micEnabled)
   const micError = useSession((state) => state.micError)
   const setSettings = useSession((state) => state.setSettings)
@@ -26,6 +28,13 @@ export function Settings() {
         />
         {' '}Voice input — louder sounds reveal more
       </label>
+      {micEnabled && <>
+        <label>Mic sensitivity
+          <input type="range" min="0.7" max="1.6" step="0.05" value={micSensitivity}
+            onChange={(event) => setSettings({ micSensitivity: event.target.valueAsNumber })} />
+        </label>
+        <MicLevel />
+      </>}
       {micError === 'denied' && (
         <p className="mic-error">Microphone permission denied. Use <kbd>Space</kbd> instead.</p>
       )}

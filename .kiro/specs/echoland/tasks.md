@@ -62,3 +62,5 @@
 - [x] 8.2. [P1] Codex — Add seeded roaming patrol posts and varied run starting positions. Requirements 3.8. Verified continuous collision-safe movement and replay determinism.
 
 - [x] 14. [P2] Codex — Carry a point-cloud Kiro logo to the forest extraction dock, periodically broadcasting shared sound events. Include reach/occlusion checks, mission guidance, victory and restart. Requirements 7.1–7.3.
+
+- [x] 14.1. Codex — Randomize carried Kiro broadcasts between 4 and 9 simulation seconds, preserve the first five-second warning and pause behavior, and drive the logo flash from the actual emission timestamp. Requirement 7.3.

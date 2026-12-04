@@ -47,6 +47,6 @@ npm run test:e2e
 Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the Codex/Kiro collaboration plan](docs/collaboration-plan.md) and [the development log](docs/kiro-development-log.md). The next milestone adds power-cell objectives, the emergency exit and a complete capture/escape loop.
 
 ### Kiro recovery objective
-Send a pulse in the training room to find the purple Kiro ghost. Approach and press E to carry it. Follow the range/direction readout through the facility into the forest clearing, then press E at the amber extraction ring. The logo broadcasts after five seconds and every 6.5 seconds while carried. Each broadcast reveals nearby surfaces and can draw a hunter to that location. Pause freezes the countdown. Delivery opens the victory screen and New run resets the objective.
+Send a pulse in the training room to find the purple Kiro ghost. Approach and press E to carry it. Follow the range/direction readout through the facility into the forest clearing, then press E at the amber extraction ring. The logo broadcasts after five seconds and at random intervals of 4?9 seconds while carried. Each broadcast reveals nearby surfaces and can draw a hunter to that location. Pause freezes the countdown. Delivery opens the victory screen and New run resets the objective.
 
 Kiro ghost outline adapted from [Kiro's official icon](https://kiro.dev/icon.svg). Kiro/AWS retains ownership of its logo.

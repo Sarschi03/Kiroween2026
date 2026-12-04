@@ -162,7 +162,7 @@ export class GameEngine {
       if (area !== session.area) session.setArea(area)
     }, () => {
       this.rendering.update(this.clock, useSession.getState().reducedMotion, this.poses)
-      this.cargo.update(this.player.camera, this.delivery.status, this.clock, this.delivery.nextSignal)
+      this.cargo.update(this.player.camera, this.delivery.status, this.clock, this.delivery.lastSignal)
       this.rendering.draw()
     })
 

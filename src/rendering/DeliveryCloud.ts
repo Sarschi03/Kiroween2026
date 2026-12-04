@@ -93,14 +93,14 @@ export class DeliveryCloud {
     if (this.returns.length > 12) this.returns.shift()
   }
 
-  update(camera: PerspectiveCamera, status: DeliveryStatus, now: number, nextSignal: number) {
+  update(camera: PerspectiveCamera, status: DeliveryStatus, now: number, lastSignal: number) {
     this.returns = this.returns.filter((pulse) => pulse.end > now)
     this.logo.quaternion.copy(camera.quaternion)
     if (status === 'carrying') {
       this.offset.set(0.36, -0.28, -0.9).applyQuaternion(camera.quaternion).add(camera.position)
       this.logo.position.copy(this.offset)
       this.logo.scale.setScalar(0.36)
-      const flash = Math.max(0, 1 - (nextSignal - 6.5 <= now ? now - (nextSignal - 6.5) : 99) / 0.5)
+      const flash = Math.max(0, 1 - (now - lastSignal) / 0.5)
       this.logo.material.uniforms.light!.value = 0.5 + flash * 0.5
     } else {
       this.logo.position.copy(status === 'delivered' ? logoDestination : logoPickup)

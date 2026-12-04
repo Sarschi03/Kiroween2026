@@ -5,12 +5,16 @@ import { occluders, type Block, type Point } from './Level'
 export const logoPickup: Point = { x: 0, y: 1.05, z: 1 }
 export const logoDestination: Point = { x: 33, y: 0.6, z: -10 }
 export type DeliveryStatus = 'waiting' | 'carrying' | 'delivered'
-export const cargoInterval = 6.5
+export const cargoIntervalMin = 4
+export const cargoIntervalMax = 9
 
 /** Simulation time owns cadence, so pausing cannot create a burst of signals. */
 export class DeliveryObjective {
   status: DeliveryStatus = 'waiting'
   nextSignal = Infinity
+  lastSignal = -Infinity
+
+  constructor(private readonly random: () => number = Math.random) {}
 
   interact(player: Point, now: number, blockers: readonly Block[] = occluders): boolean {
     if (this.status === 'delivered') return false
@@ -29,7 +33,8 @@ export class DeliveryObjective {
 
   update(player: Point, now: number): SoundEvent | undefined {
     if (this.status !== 'carrying' || now < this.nextSignal) return
-    this.nextSignal = now + cargoInterval
+    this.lastSignal = now
+    this.nextSignal = now + cargoIntervalMin + this.random() * (cargoIntervalMax - cargoIntervalMin)
     return createSoundEvent(player, 0.8, 'cargo', now)
   }
 }

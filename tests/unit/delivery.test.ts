@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { DeliveryObjective, cargoInterval, logoDestination, logoPickup } from '../../src/world/DeliveryObjective'
+import { DeliveryObjective, cargoIntervalMin, cargoIntervalMax, logoDestination, logoPickup } from '../../src/world/DeliveryObjective'
 import { EncounterDirector } from '../../src/creatures/EncounterDirector'
 import { canWalk, routeTo } from '../../src/creatures/Navigation'
 
@@ -20,7 +20,7 @@ describe('Kiro delivery', () => {
   })
 
   it('emits from the moving carrier on a bounded cadence without catch-up bursts', () => {
-    const objective = new DeliveryObjective()
+    const objective = new DeliveryObjective(() => 0.5)
     expect(objective.update(logoPickup, 99)).toBeUndefined()
     objective.interact(logoPickup, 100)
     expect(objective.update(logoPickup, 104.9)).toBeUndefined()
@@ -29,9 +29,27 @@ describe('Kiro delivery', () => {
     expect(event).toMatchObject({ position: player, source: 'cargo', intensity: 0.8, timestamp: 105 })
     expect(event.position).not.toBe(player)
     expect(objective.update(player, 105)).toBeUndefined()
-    expect(objective.update(player, 105 + cargoInterval)).toBeDefined()
+    expect(objective.update(player, 105 + (cargoIntervalMin + cargoIntervalMax) / 2)).toBeDefined()
     expect(objective.update(player, 500)).toBeDefined()
     expect(objective.update(player, 500)).toBeUndefined()
+  })
+
+  it('varies delays within bounds and records actual emission times', () => {
+    const values = [0, 0.9, 0.2]
+    const objective = new DeliveryObjective(() => values.shift()!)
+    objective.interact(logoPickup, 0)
+    const intervals: number[] = []
+    for (let i = 0; i < 3; i++) {
+      const now = objective.nextSignal
+      expect(objective.update(logoPickup, now - 0.01)).toBeUndefined()
+      expect(objective.update(logoPickup, now)).toBeDefined()
+      expect(objective.lastSignal).toBe(now)
+      const delay = objective.nextSignal - now
+      expect(delay).toBeGreaterThanOrEqual(cargoIntervalMin)
+      expect(delay).toBeLessThanOrEqual(cargoIntervalMax)
+      intervals.push(delay)
+    }
+    expect(new Set(intervals).size).toBe(3)
   })
 
   it('routes cargo broadcasts to one nearby hunter through the shared sound interface', () => {

@@ -18,7 +18,7 @@ export function HUD() {
       <div className="hud-controls">
         <span><kbd>WASD</kbd> Move</span>
         <span><kbd>Mouse</kbd> Look</span>
-        <span><kbd>Space</kbd> Pulse</span><span><kbd>C</kbd> Move quietly</span>
+        <span><kbd>Space</kbd> Pulse</span>
         <span><kbd>Esc</kbd> {micEnabled ? 'Pause' : 'Pause / enable mic'}</span>
         <span><kbd>E</kbd> Interact</span>
       </div>

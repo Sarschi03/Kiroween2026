@@ -135,3 +135,9 @@ An investigating responder previously needed full pursuit before starting a stri
 
 The 1600 by 900 thumbnail uses a Chromium capture from a keyboard-driven run in the west laboratory. The source frame and the version with HEARD and Sound is your only light. are saved separately. The HUD was hidden during capture. No generated scene elements were used.
 Verified the production build, all 74 unit/property tests and all 11 Chromium scenarios. The keyboard delivery route reached victory. A separate projection check measured the carried crown in the bottom 10.5 percent of the viewport and verified the visible yellow socket. Browser testing found a carriage emission during construction, corrected by starting sound emission on the first advancing simulation step.
+
+## 2026-12-04 - Strike readability and hunter spacing
+
+Five hunters occupy separate territories. The encounter director maintains 3.2 meters of spacing during movement and continues to admit one responder. Species strike reach increased by 0.30 to 0.35 meters. The wind-up briefly reveals the attacker, and damage still requires range, facing and clear line of sight at contact. Distinct gait poses add heavy landings, forward hunch and delayed head movement, low crawling, or quick spider steps.
+
+The build and 77 Vitest tests passed. All 11 Chromium scenarios passed across the suite and a focused rerun. The footsteps and panel screenshot test timed out with two browser workers and passed in 18 seconds with one worker. The WebGL shader check covered the gait variants, and the complete delivery and escape route passed.

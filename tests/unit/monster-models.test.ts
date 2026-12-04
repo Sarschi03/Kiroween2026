@@ -17,9 +17,8 @@ describe('monster point clouds', () => {
     { kind: 'hopper', minHeight: 2.05, maxHeight: 2.32, minWidth: 0.8, maxWidth: 1.07 },
     { kind: 'shellback', minHeight: 1.2, maxHeight: 1.38, minWidth: 1.3, maxWidth: 1.55 },
   ] as const)('builds the $kind silhouette out of stable seeded points', (shape) => {
-    const placement = monsterPlacements.find(({ kind }) => kind === shape.kind)!
-    const geometry = createMonsterGeometry(placement.kind, placement.seed)
-    const repeated = createMonsterGeometry(placement.kind, placement.seed)
+    const geometry = createMonsterGeometry(shape.kind, 2026)
+    const repeated = createMonsterGeometry(shape.kind, 2026)
     try {
       const points = geometry.getAttribute('position')
       expect(points.count).toBeGreaterThan(2000)
@@ -39,24 +38,11 @@ describe('monster point clouds', () => {
   })
 })
 
-it('keeps one spider pack in the forest and lone hunters inside the facility', () => {
-  const spiders = monsterPlacements.filter(({ kind }) => kind === 'spider')
-  const packs = new Set(spiders.map(({ pack }) => pack).filter(Boolean))
-  expect(packs.size).toBe(1)
-  const members = spiders.filter((spider) => spider.pack === 'north-trail')
-  expect(members).toHaveLength(4)
-  const leader = members[0]!
-  for (const member of members) {
-    expect(Math.hypot(member.x - leader.x, member.z - leader.z)).toBeLessThan(2.2)
-    expect(walls.some(({ min, max }) => member.x >= min.x && member.x <= max.x && member.z >= min.z && member.z <= max.z)).toBe(false)
-  }
-
-  // Interior hunters spawn in walkable space, clear of wall blocks.
-  for (const index of [0, 1, 2, 3, 4, 5]) {
-    const placement = monsterPlacements[index]!
-    expect(walls.some(({ min, max }) =>
-      placement.x > min.x && placement.x < max.x && placement.z > min.z && placement.z < max.z,
-    )).toBe(false)
+it('places exactly five distinct hunters in clear space', () => {
+  expect(monsterPlacements).toHaveLength(5)
+  expect(new Set(monsterPlacements.map(({ kind }) => kind)).size).toBe(5)
+  for (const { x, z } of monsterPlacements) {
+    expect(walls.some(({ min, max }) => x > min.x && x < max.x && z > min.z && z < max.z)).toBe(false)
   }
 })
 
@@ -76,6 +62,22 @@ it('keeps a moving creature visible while its next echo is travelling, then fade
     expect(visible(0.36)).toBe(true)
     expect(visible(0.41)).toBe(true)
     expect(visible(3)).toBe(false)
+  } finally {
+    clouds.dispose()
+  }
+})
+
+it('shows a strike telegraph between echoes and goes dark after recovery', () => {
+  const clouds = new MonsterClouds()
+  const pose = new CreatureAI(0).pose
+  const cloud = clouds.points.children[0]!
+  try {
+    clouds.update(0, false, [pose])
+    expect(cloud.visible).toBe(false)
+    clouds.update(1, false, [{ ...pose, attack: 0.18 }])
+    expect(cloud.visible).toBe(true)
+    clouds.update(2, false, [pose])
+    expect(cloud.visible).toBe(false)
   } finally {
     clouds.dispose()
   }

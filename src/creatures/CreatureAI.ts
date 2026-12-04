@@ -8,14 +8,14 @@ import type { MonsterKind } from '../world/Monsters'
 import { canWalk, monsterRadius, routeTo, smoothRoute } from './Navigation'
 
 export const difficulty = {
-  brute: { tier: 'Easy', speed: 1.25, reach: 1.05, damage: 26, hearing: 0.76 },
-  crawler: { tier: 'Medium', speed: 1.75, reach: 0.82, damage: 14, hearing: 0.9 },
-  spider: { tier: 'Medium', speed: 2.12, reach: 0.65, damage: 8, hearing: 0.84 },
+  brute: { tier: 'Easy', speed: 1.25, reach: 1.4, damage: 26, hearing: 0.76 },
+  crawler: { tier: 'Medium', speed: 1.75, reach: 1.14, damage: 14, hearing: 0.9 },
+  spider: { tier: 'Medium', speed: 2.12, reach: 0.95, damage: 8, hearing: 0.84 },
   wraith: { tier: 'Medium', speed: 1.58, reach: 0.88, damage: 16, hearing: 0.94 },
   shellback: { tier: 'Easy', speed: 1.05, reach: 1.0, damage: 22, hearing: 0.7 },
   maw: { tier: 'Hard', speed: 2.25, reach: 0.9, damage: 20, hearing: 0.96 },
-  hopper: { tier: 'Hard', speed: 2.36, reach: 0.8, damage: 15, hearing: 0.94 },
-  stalker: { tier: 'Very hard', speed: 2.46, reach: 0.94, damage: 24, hearing: 1 },
+  hopper: { tier: 'Hard', speed: 2.36, reach: 1.12, damage: 15, hearing: 0.94 },
+  stalker: { tier: 'Very hard', speed: 2.46, reach: 1.28, damage: 24, hearing: 1 },
 } as const satisfies Record<MonsterKind, { tier: string; speed: number; reach: number; damage: number; hearing: number }>
 
 export type CreaturePose = GroundPoint & { index: number; yaw: number; distance: number; walking: boolean; gaitWeight: number; attack: number }
@@ -153,7 +153,8 @@ export class CreatureAI {
   }
 
   /** Player coordinates are deliberately unused: decisions depend on observations. */
-  update(dt: number, _player?: GroundPoint, _heading = 0, escaping = false): void {
+  update(dt: number, _player?: GroundPoint, _heading = 0, escaping = false,
+    canAdvance?: (next: GroundPoint) => boolean): void {
     this.elapsed += dt
     this.replanIn -= dt
     if (this.elapsed - this.lastHeardAt > 0.7) {
@@ -243,7 +244,8 @@ export class CreatureAI {
     const desiredSpeed = speed * facing
     this.speed += (desiredSpeed - this.speed) * (1 - Math.exp(-dt * 8))
     const stride = Math.min(distance, this.speed * dt)
-    const next = moveWithCollision(this.pose, { x: dx * stride, z: dz * stride }, monsterRadius, walls)
+    const candidate = moveWithCollision(this.pose, { x: dx * stride, z: dz * stride }, monsterRadius, walls)
+    const next = canAdvance && !canAdvance(candidate) ? this.pose : candidate
     const travelled = distanceBetween(this.pose, next)
     this.pose = {
       ...this.pose, ...next,

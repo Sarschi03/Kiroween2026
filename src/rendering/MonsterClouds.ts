@@ -55,7 +55,7 @@ export class MonsterClouds {
       attack: { value: 0 },
       contact: { value: strikeContact },
       // Legged ground forms, leaper and floating mantle use distinct poses.
-      form: { value: { brute: 0, stalker: 0, spider: 1, crawler: 1, shellback: 1, maw: 1, hopper: 2, wraith: 3 }[kind] },
+      form: { value: { brute: 0, stalker: 4, spider: 1, crawler: 5, shellback: 1, maw: 1, hopper: 2, wraith: 3 }[kind] },
       visibility: { value: 0.0 },
     }
     const material = new ShaderMaterial({
@@ -93,7 +93,9 @@ export class MonsterClouds {
         cloud.visibilityAtArrival = visibilityAt(cloud, arrival)
         cloud.revealedAt = arrival
       }
-      const visibility = visibilityAt(cloud, now)
+      // A committed strike briefly exposes its silhouette even between scans.
+      const strikeReveal = Math.min(1, pose.attack * 9, (1 - pose.attack) * 4) * 0.72
+      const visibility = Math.max(visibilityAt(cloud, now), strikeReveal)
       cloud.points.visible = visibility > 0
       if (!cloud.points.visible) return
 

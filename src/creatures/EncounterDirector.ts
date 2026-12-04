@@ -1,14 +1,16 @@
 import type { SoundEvent } from '../audio/SoundEvent'
-import { activeMonsterIndices } from '../world/Monsters'
+import { monsterPlacements } from '../world/Monsters'
 import { segmentBlocked } from '../player/Collision'
 import { occluders, type Point } from '../world/Level'
 import { CreatureAI } from './CreatureAI'
+
+export const creatureSpacing = 3.2
 
 export class EncounterDirector {
   readonly creatures: CreatureAI[]
 
   constructor(runSeed = 0) {
-    this.creatures = activeMonsterIndices.map((index) => new CreatureAI(index, runSeed))
+    this.creatures = monsterPlacements.map((_, index) => new CreatureAI(index, runSeed))
   }
   private responder: CreatureAI | undefined
   private playerSignal = false
@@ -67,7 +69,10 @@ export class EncounterDirector {
     const nearby = player && this.attackerAt(player)
     if (nearby && player) nearby.beginStrike(player)
     this.time += dt
-    for (const creature of this.creatures) creature.update(dt, undefined, 0, escaping)
+    for (const creature of this.creatures) {
+      creature.update(dt, undefined, 0, escaping, (next) => this.creatures.every((other) =>
+        other === creature || Math.hypot(next.x - other.pose.x, next.z - other.pose.z) >= creatureSpacing))
+    }
     // Check reach, facing and cover again at contact. A missed swing is spent.
     const striker = this.responder
     const hit = striker?.consumeStrikeContact() && player && striker === this.attackerAt(player)

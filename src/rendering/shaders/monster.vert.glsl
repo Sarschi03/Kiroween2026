@@ -28,7 +28,14 @@ void main() {
   float weightShift = sin(gait);
   vec3 pose = position;
 
-  if (form < 0.5) {
+  if (form < 0.5 || form == 4.0) {
+    float stalker = step(3.5, form);
+    float drop = pow(0.5 + 0.5 * cos(gait * 2.0), 5.0);
+    // The brute lands heavily. The stalker folds forward and its head hangs back.
+    pose.z += moving * torso * (0.07 + stalker * 0.16) * (1.0 - 0.45 * head);
+    pose.y -= moving * torso * (0.08 + stalker * 0.16) * drop;
+    pose.x += moving * head * (0.028 + stalker * 0.058) * sin(gait * 0.5 + 1.0);
+    pose.z -= moving * arm * (0.04 + stalker * 0.12) * side * sin(gait - 0.7);
     // Roll the hips onto the planted foot; the opposite shoulder leads.
     pose.z += moving * (leg * 0.21 * swing - arm * 0.20 * swing);
     pose.y += moving * leg * 0.13 * lift * lift;
@@ -39,9 +46,10 @@ void main() {
     pose.y += moving * arm * 0.07 * max(-swing, 0.0);
     float twist = moving * 0.10 * weightShift * torso;
     pose.xz = mat2(cos(twist), -sin(twist), sin(twist), cos(twist)) * pose.xz;
-  } else if (form < 1.5) {
+  } else if (form < 1.5 || form == 5.0) {
     // A diagonal pair pushes back while the other pair lifts and returns.
-    float phase = stride * 10.0 + legPhase;
+    float crawler = step(4.5, form);
+    float phase = stride * mix(13.0, 8.5, crawler) + legPhase;
     float extension = legPhase > 0.0 ? smoothstep(0.19, 0.63, abs(position.x))
       * (1.0 - smoothstep(0.35, 0.75, position.y)) : 0.0;
     float raised = max(0.0, cos(phase));
@@ -49,7 +57,9 @@ void main() {
     if (legPhase > 0.0) pose.x += moving * sign(position.x) * knee * 0.07 * raised;
     pose.z += moving * extension * 0.14 * sin(phase);
     pose.y += moving * extension * 0.095 * raised * raised;
-    pose.y += moving * (1.0 - extension) * 0.018 * sin(2.0 * stride * 10.0);
+    float bodyWeight = smoothstep(0.07, 0.32, position.y);
+    pose.y += moving * bodyWeight * (1.0 - extension) * 0.027 * sin(2.0 * (phase - legPhase));
+    pose.z += moving * bodyWeight * (1.0 - extension) * mix(0.025, 0.085, crawler) * sin(phase - legPhase);
   } else if (form < 2.5) {
     float hop = pow(max(0.0, sin(gait * 0.70)), 1.5);
     pose.y += moving * (0.18 * hop - torso * 0.06 * (1.0 - hop));
@@ -67,8 +77,8 @@ void main() {
   float release = contact * 0.75;
   float brace = smoothstep(0.0, release, attack) * (1.0 - smoothstep(release, contact, attack));
   float thrust = smoothstep(release, contact, attack) * (1.0 - smoothstep(contact, 1.0, attack));
-  float support = smoothstep(0.025, form == 1.0 ? 0.35 : 1.2, position.y);
-  float lead = form == 0.0 ? arm * smoothstep(-0.2, 0.45, position.x)
+  float support = smoothstep(0.025, (form == 1.0 || form == 5.0) ? 0.35 : 1.2, position.y);
+  float lead = (form == 0.0 || form == 4.0) ? arm * smoothstep(-0.2, 0.45, position.x)
     : smoothstep(0.0, 0.8, position.z) * support;
   float extension = (0.32 * support + 0.30 * lead) * motion;
   pose.z += extension * (thrust - 0.46 * brace);

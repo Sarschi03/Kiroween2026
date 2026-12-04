@@ -59,7 +59,7 @@ test('monster deformation keeps neighbouring body points together throughout its
         set('motion', motion)
         set('walking', walking)
         for (let frame = 0; frame < 80; frame++) {
-          set('form', frame % 4)
+          set('form', frame % 6)
           set('attack', (frame % 25) / 25)
           set('clock', frame / 10)
           set('stride', frame / 19)

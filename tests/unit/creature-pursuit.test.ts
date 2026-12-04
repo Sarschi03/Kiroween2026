@@ -2,9 +2,8 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { createSoundEvent } from '../../src/audio/SoundEvent'
 import { CreatureAI, difficulty, isTrainingArea, perceivedSound } from '../../src/creatures/CreatureAI'
-import { EncounterDirector } from '../../src/creatures/EncounterDirector'
+import { creatureSpacing, EncounterDirector } from '../../src/creatures/EncounterDirector'
 import { canWalk, routeTo, smoothRoute } from '../../src/creatures/Navigation'
-import { monsterPlacements } from '../../src/world/Monsters'
 import { floors, spawn } from '../../src/world/Level'
 
 const point = { x: -7.3, y: 1.6, z: -6 }
@@ -73,6 +72,35 @@ describe('sound-driven encounters', () => {
       director.update(1 / 60)
       expect(director.creatures.filter((creature) => creature.responding)).toHaveLength(1)
     }
+  })
+
+  it('keeps hunters separated during patrol and repeated pursuit', () => {
+    const director = new EncounterDirector(42)
+    const target = { x: 0, y: 1.6, z: -16 }
+    let minimum = Infinity
+    for (let frame = 0; frame < 60 * 40; frame++) {
+      if (frame > 900 && frame % 45 === 0) director.hear(pulse(frame / 60, target))
+      director.update(1 / 60, false, target)
+      const creatures = director.creatures
+      for (let i = 0; i < creatures.length; i++) {
+        for (const other of creatures.slice(i + 1)) {
+          const pose = creatures[i]!.pose
+          minimum = Math.min(minimum, Math.hypot(pose.x - other.pose.x, pose.z - other.pose.z))
+        }
+      }
+    }
+    expect(minimum).toBeGreaterThanOrEqual(creatureSpacing)
+  })
+
+  it('allows a strike from just beyond the old reach while keeping longer distances safe', () => {
+    const director = new EncounterDirector()
+    const near = { x: -7, y: 1.6, z: -6 }
+    const far = { x: -6.5, y: 1.6, z: -6 }
+    director.hear(pulse(0, near))
+    expect(director.update(1 / 60, false, far)).toBeUndefined()
+    expect(director.creatures[0]!.pose.attack).toBe(0)
+    const contacts = Array.from({ length: 60 }, () => director.update(1 / 60, false, near)).filter(Boolean)
+    expect(contacts).toHaveLength(1)
   })
 
   it('lets an investigating hunter strike a nearby sound source before a full pursuit', () => {

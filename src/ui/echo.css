@@ -65,7 +65,6 @@ kbd { color: var(--signal); font: inherit; }
   width: 220px;
   max-width: 42vw;
   margin: 0;
-  border: 1px solid #404040;
   background: rgba(0, 0, 0, 0.55);
   overflow: hidden;
   pointer-events: none;

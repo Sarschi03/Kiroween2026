@@ -141,3 +141,9 @@ Verified the production build, all 74 unit/property tests and all 11 Chromium sc
 Five hunters occupy separate territories. The encounter director maintains 3.2 meters of spacing during movement and continues to admit one responder. Species strike reach increased by 0.30 to 0.35 meters. The wind-up briefly reveals the attacker, and damage still requires range, facing and clear line of sight at contact. Distinct gait poses add heavy landings, forward hunch and delayed head movement, low crawling, or quick spider steps.
 
 The build and 77 Vitest tests passed. All 11 Chromium scenarios passed across the suite and a focused rerun. The footsteps and panel screenshot test timed out with two browser workers and passed in 18 seconds with one worker. The WebGL shader check covered the gait variants, and the complete delivery and escape route passed.
+
+## Five-heart survival and corner navigation
+
+The HUD and results display five hearts. A local strike takes one heart at contact and works even when the hunter has never heard the player. A hunter already in pursuit can follow within short, unobstructed sight. The training room retains its opening protection. Navigation checks round wall corners with the same radius as movement, and closing doors account for creatures in the opening.
+
+The production build and 80 unit tests passed. The 11-scenario browser suite passed, and a separate browser run verified that approaching a quiet hunter removes exactly one heart before restart restores all five.

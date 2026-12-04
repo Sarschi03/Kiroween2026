@@ -3,6 +3,7 @@ import { segmentBlocked } from '../player/Collision'
 import { occluders, type Point } from './Level'
 
 export const emergencyExit: Point = { x: 0.72, y: 1.1, z: -5.7 }
+export const maxHearts = 5
 export const safeOpening = 30
 export const powerUpTime = 15
 export type RunPhase = 'awakening' | 'discovery' | 'retrieval' | 'powering' | 'escape' | 'victory' | 'dead'
@@ -15,7 +16,7 @@ export function withinReach(player: Point, target: Point) {
 export class Objectives {
   phase: RunPhase = 'awakening'
   powerReadyAt = Infinity
-  health = 100
+  hearts = maxHearts
   hits = 0
   private nextHit = 0
 
@@ -38,12 +39,12 @@ export class Objectives {
     return true
   }
 
-  takeHit(amount: number, now: number) {
-    if (now < safeOpening || now < this.nextHit || this.phase === 'victory' || this.phase === 'dead') return false
+  takeHit(now: number) {
+    if (now < this.nextHit || this.phase === 'victory' || this.phase === 'dead') return false
     this.nextHit = now + 1.35
     this.hits++
-    this.health = Math.max(0, this.health - amount)
-    if (this.health === 0) this.phase = 'dead'
+    this.hearts--
+    if (this.hearts === 0) this.phase = 'dead'
     return true
   }
 }

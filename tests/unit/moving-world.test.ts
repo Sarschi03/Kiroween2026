@@ -78,6 +78,19 @@ describe('expanded facility and moving machinery', () => {
     expect(cross()).toBeCloseTo(-15)
   })
 
+  it('holds a gate open while a creature is crossing it', () => {
+    machinery = new MovingObjects(() => {})
+    const left = { x: -2, z: -6 }
+    machinery.hear(createSoundEvent({ ...left, y: 1.6 }, 0.9, 'manual', 0))
+    advance(2)
+    machinery.setListenerPosition({ x: 0, y: 1.6, z: 0 }, [{ x: -3, z: -6 }])
+    advance(10)
+    expect(moveWithCollision(left, { x: -2, z: 0 }, 0.27, walls).x).toBeCloseTo(-4)
+    machinery.setListenerPosition({ x: 0, y: 1.6, z: 0 })
+    advance(2)
+    expect(moveWithCollision(left, { x: -2, z: 0 }, 0.27, walls).x).toBeGreaterThan(-3)
+  })
+
   it('cycles sliding doors, reveals current moving surfaces, and cleans up shared blockers', () => {
     const wallCount = walls.length
     const occluderCount = occluders.length

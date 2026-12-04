@@ -49,7 +49,7 @@ Start with [the implementation checklist](.kiro/specs/echoland/tasks.md), [the C
 ### KIRO Core recovery and escape
 Scan the waking room with Space, follow the corridor and press E at the unpowered emergency hatch. Follow the objective marker to the west labs, scan to open the laboratory gate, and pick up the KIRO Core. Carry it to the forest terminal and press E to install it. The resulting blast can attract a nearby hunter, and emergency power comes online after 15 seconds. Return to the hatch and press E to escape. Health, hits, time and pulses are shown at the end of the run.
 
-For 30 seconds from the start, environmental sound is visible but hunters do not investigate player sounds or deal damage. Afterwards, quiet movement, cover and leaving the last heard position help you survive. The carrying Core broadcasts after five seconds, then at random intervals of 4 to 9 seconds. The red map dot marks the current objective.
+The training room is protected for the first 30 seconds, and hunters begin investigating player sounds after that opening. Stay clear of their reach even when they are idle. You start with five hearts and lose one per hit. Quiet movement and breaking line of sight help you survive. The carrying Core broadcasts after five seconds, then at random intervals of 4 to 9 seconds. The red map dot marks the current objective.
 
 Enable voice input in Settings if desired. After a short ambient calibration, sustained speech holds a scan open and brief sounds send a wave once you go quiet. Keyboard scans work with the microphone off.
 

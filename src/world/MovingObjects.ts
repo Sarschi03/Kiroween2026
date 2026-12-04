@@ -1,3 +1,4 @@
+import { invalidateNavigation } from '../creatures/Navigation'
 import {
   Box3, BoxGeometry, BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage,
   Group, Mesh, MeshBasicMaterial, OneFactor, OneMinusSrcColorFactor, Points,
@@ -9,7 +10,7 @@ import { pulseStyle } from '../rendering/PulseStyle'
 import vertexShader from '../rendering/shaders/echo.vert.glsl?raw'
 import fragmentShader from '../rendering/shaders/echo.frag.glsl?raw'
 import { seededRandom } from './Forest'
-import { occluders, walls, type Block, type Point } from './Level'
+import { occluders, walls, type Block, type GroundPoint, type Point } from './Level'
 
 export const movingObjectDefinitions = [
   { id: 'specimen-carriage', kind: 'carriage', x: -1.6, z: -26.4, width: 0.8, height: 0.5, depth: 0.65 },
@@ -43,6 +44,7 @@ export class MovingObjects {
   private readonly normals: BufferAttribute
   private readonly scans: ReturnType<MovingObjects['createScan']>[] = []
   private listener: Point = { x: 0, y: 1.6, z: 3.5 }
+  private occupants: readonly GroundPoint[] = []
   private clock = 0
   private lastVisibilityRefresh = -Infinity
   private readonly vector = new Vector3()
@@ -116,7 +118,10 @@ export class MovingObjects {
     return { geometry, indices, index, uniforms, material, points, event: undefined as SoundEvent | undefined }
   }
 
-  setListenerPosition(position: Point) { this.listener = position }
+  setListenerPosition(position: Point, occupants: readonly GroundPoint[] = []) {
+    this.listener = position
+    this.occupants = occupants
+  }
 
   hear(event: SoundEvent) {
     if (event.source === 'machinery') return // Machinery must not retrigger itself.
@@ -135,12 +140,15 @@ export class MovingObjects {
     this.clock += Math.max(0, dt)
     this.trigger(this.listener, soundIntensity)
     let moved = false
+    let collisionChanged = false
     for (const object of this.objects) {
       object.hold = Math.max(0, object.hold - dt)
       const { kind, x, z, height } = object.definition
       const cycleOpen = kind === 'slider' && this.clock % 16 > 8 && this.clock % 16 < 13
       // Hold an opening while occupied: no closing panel can trap/crush the player.
-      const occupied = object.progress > 0 && Math.hypot(this.listener.x - x, this.listener.z - z) < 3.2
+      const occupied = object.progress > 0 && (Math.hypot(this.listener.x - x, this.listener.z - z) < 3.2
+        || this.occupants.some((point) => Math.abs(point.x - x) < object.definition.width / 2 + 0.4
+          && Math.abs(point.z - z) < object.definition.depth / 2 + 0.4))
       const target = object.hold > 0 || cycleOpen || occupied ? 1 : 0
       const previous = object.progress
       object.progress += Math.sign(target - previous) * Math.min(Math.abs(target - previous), dt / (kind === 'bridge' ? 2.4 : 1.5))
@@ -158,9 +166,13 @@ export class MovingObjects {
           max: { x: this.box.max.x, y: this.box.max.y, z: this.box.max.z },
         }
         occluders.push(object.occluder)
-        removeBlock(walls, object.collision)
-        object.collision = undefined
-        if (kind !== 'carriage' && (kind === 'press' || object.progress < 0.96)) {
+        const blocksMovement = kind !== 'carriage' && (kind === 'press' || object.progress < 0.96)
+        if (!blocksMovement && object.collision) {
+          removeBlock(walls, object.collision)
+          object.collision = undefined
+          collisionChanged = true
+        } else if (blocksMovement && !object.collision) {
+          collisionChanged = true
           const width = object.definition.width
           const depth = kind === 'bridge' ? 0.2 : object.definition.depth
           object.collision = {
@@ -175,6 +187,7 @@ export class MovingObjects {
         this.publish(createSoundEvent({ x, y: 1, z }, 0.42, 'machinery', this.clock))
       }
     }
+    if (collisionChanged) invalidateNavigation()
     for (let i = 0; i < this.samples.length; i++) {
       const sample = this.samples[i]!
       const matrix = this.objects[sample.object]!.mesh.matrixWorld
@@ -252,5 +265,6 @@ export class MovingObjects {
     this.geometry.dispose()
     this.depthMaterial.dispose()
     this.group.clear()
+    invalidateNavigation()
   }
 }

@@ -1,9 +1,10 @@
+import { maxHearts } from '../world/Objectives'
 import { create } from 'zustand'
 import type { MicStatus } from '../audio/Microphone'
 import type { areaAt } from '../world/Forest'
 
 type Mode = 'title' | 'playing' | 'paused' | 'victory' | 'dead'
-export type RunStats = { seconds: number; scans: number; hits: number; health: number }
+export type RunStats = { seconds: number; scans: number; hits: number; hearts: number }
 const initialMission = 'Awakening - Use Space to scan the room'
 
 type Settings = {
@@ -19,9 +20,9 @@ type Session = Settings & {
   setArea: (area: ReturnType<typeof areaAt>) => void
   awareness: 'Undetected' | 'Sound investigated' | 'Pursuit' | 'Searching'
   noise: number
-  health: number
+  hearts: number
   stats?: RunStats
-  setHealth: (health: number) => void
+  setHearts: (hearts: number) => void
   setStats: (stats: RunStats) => void
   mission: string
   setMission: (mission: string) => void
@@ -44,8 +45,8 @@ export const useSession = create<Session>((set) => ({
   setArea: (area) => set({ area }),
   awareness: 'Undetected',
   noise: 0,
-  health: 100,
-  setHealth: (health) => set({ health }),
+  hearts: maxHearts,
+  setHearts: (hearts) => set({ hearts }),
   setStats: (stats) => set({ stats }),
   mission: initialMission,
   setMission: (mission) => set({ mission }),
@@ -63,7 +64,7 @@ export const useSession = create<Session>((set) => ({
   micError: undefined,
   setMode: (mode) => set({ mode }),
   recordPulse: () => set((state) => ({ pulseCount: state.pulseCount + 1 })),
-  clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0, mission: initialMission, health: 100, stats: undefined }),
+  clearPulses: () => set({ pulseCount: 0, area: 'Facility', micError: undefined, awareness: 'Undetected', noise: 0, mission: initialMission, hearts: maxHearts, stats: undefined }),
   setSettings: (settings) => set(settings.micEnabled ? { ...settings, micError: undefined } : settings),
   setMicError: (reason) => set({ micError: reason, micEnabled: false }),
 }))

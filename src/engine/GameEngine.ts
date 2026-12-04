@@ -20,9 +20,8 @@ import { liveState } from './liveState'
 import { areaAt } from '../world/Forest'
 import { accessibleControlPanel } from '../world/Interactions'
 import { emergencyExit, Objectives, safeOpening, withinReach } from '../world/Objectives'
-import { walls } from '../world/Level'
 
-import { invalidateNavigation } from '../creatures/Navigation'
+import { isTrainingArea } from '../creatures/CreatureAI'
 import { MovingObjects } from '../world/MovingObjects'
 import { DeliveryObjective, logoDestination, logoPickup } from '../world/DeliveryObjective'
 import { DeliveryCloud } from '../rendering/DeliveryCloud'
@@ -52,9 +51,6 @@ export class GameEngine {
   private lastInteraction = -Infinity
   private playerEmitter: EmitterState
   private machineryLastEmit: number[] = []
-  private lastWallsLength = walls.length
-  private navDirty = false
-  private lastNavInvalidate = -Infinity
 
   get poses(): readonly CreaturePose[] {
     return this.encounters.creatures.map((creature) => creature.pose)
@@ -95,7 +91,7 @@ export class GameEngine {
     this.loop = new GameLoop((dt) => {
       this.clock += dt
       this.objectives.update(this.clock)
-      this.movingObjects.setListenerPosition(this.player.camera.position)
+      this.movingObjects.setListenerPosition(this.player.camera.position, this.poses)
       this.movingObjects.update(dt, 0)
       this.player.update(dt)
       this.updateVoice()
@@ -107,9 +103,9 @@ export class GameEngine {
       // Simulate every creature.
       const playerPos = this.player.camera.position
       const escaping = this.objectives.phase === 'escape' || this.objectives.phase === 'powering'
-      const attacker = this.encounters.update(dt, escaping, this.clock >= safeOpening ? playerPos : undefined)
-      if (attacker && this.objectives.takeHit(attacker.profile.damage, this.clock)) {
-        useSession.getState().setHealth(this.objectives.health)
+      const attacker = this.encounters.update(dt, escaping, this.clock < safeOpening && isTrainingArea(playerPos) ? undefined : playerPos)
+      if (attacker && this.objectives.takeHit(this.clock)) {
+        useSession.getState().setHearts(this.objectives.hearts)
         if (this.objectives.phase === 'dead') {
           this.finish('dead')
           return
@@ -118,18 +114,6 @@ export class GameEngine {
       const nearestThreat = Math.min(...this.encounters.creatures.filter((creature) => creature.responding).map((creature) =>
         Math.hypot(creature.pose.x - playerPos.x, creature.pose.z - playerPos.z)))
       this.audio.setThreatIntensity(Math.max(0, 1 - nearestThreat / 18))
-
-      // Moving doors/gates toggle blocks in the live walls array; refresh the
-      // creature navigation graph (debounced to at most once a second).
-      if (walls.length !== this.lastWallsLength) {
-        this.navDirty = true
-        this.lastWallsLength = walls.length
-      }
-      if (this.navDirty && this.clock - this.lastNavInvalidate > 1) {
-        this.lastNavInvalidate = this.clock
-        this.navDirty = false
-        invalidateNavigation()
-      }
 
       // Publish the per-frame snapshot for the minimap.
       liveState.player = { x: playerPos.x, z: playerPos.z }
@@ -268,7 +252,7 @@ export class GameEngine {
   private finish(mode: 'victory' | 'dead') {
     const session = useSession.getState()
     session.setStats({ seconds: Math.floor(this.clock), scans: session.pulseCount,
-      hits: this.objectives.hits, health: this.objectives.health })
+      hits: this.objectives.hits, hearts: this.objectives.hearts })
     session.setMode(mode)
     this.loop.stop()
     this.player.pause()

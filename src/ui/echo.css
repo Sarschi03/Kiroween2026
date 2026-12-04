@@ -102,3 +102,6 @@ kbd { color: var(--signal); font: inherit; }
 .settings .mic-level { color: var(--muted); font-size: .85rem; }
 .pause h1 { letter-spacing: -.025em; }
 @media (max-width: 35rem) { .pause-actions > button { flex: 1 1 100%; } }
+
+.hearts { display: flex; gap: .35rem; font-size: 1.15rem; line-height: 1.25; color: #777; }
+.hearts [data-filled="true"] { color: var(--threat); }

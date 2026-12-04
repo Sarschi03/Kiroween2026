@@ -1,3 +1,4 @@
+import { maxHearts } from '../world/Objectives'
 import { useSession } from '../store/session'
 import { MicLevel } from './MicLevel'
 import { Minimap } from './Minimap'
@@ -8,7 +9,7 @@ export function HUD() {
   const micEnabled = useSession((state) => state.micEnabled)
   const awareness = useSession((state) => state.awareness)
   const noise = useSession((state) => state.noise)
-  const health = useSession((state) => state.health)
+  const hearts = useSession((state) => state.hearts)
   const mission = useSession((state) => state.mission)
   return (
     <div className="hud">
@@ -29,7 +30,11 @@ export function HUD() {
       </div>
       <div className="awareness" data-alert={awareness !== 'Undetected'}>
         <span aria-live="polite">{awareness}</span>
-        <label>Health <meter min="0" max="100" low={30} value={health} aria-label="Health" /> {health}%</label>
+        <div className="hearts" role="meter" aria-label="Hearts" aria-valuemin={0} aria-valuemax={maxHearts}
+          aria-valuenow={hearts} aria-valuetext={`${hearts} of ${maxHearts} hearts`}>
+          {Array.from({ length: maxHearts }, (_, index) =>
+            <span key={index} aria-hidden="true" data-filled={index < hearts}>?</span>)}
+        </div>
         <label>Emitted noise <meter min="0" max="1" value={noise} aria-label="Noise intensity" /></label>
         {micEnabled && <MicLevel />}
       </div>

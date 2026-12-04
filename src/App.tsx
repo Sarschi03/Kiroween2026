@@ -1,3 +1,4 @@
+import { maxHearts } from './world/Objectives'
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { GameEngine } from './engine/GameEngine'
@@ -62,7 +63,7 @@ export default function App() {
                 <dt>Time</dt><dd>{Math.floor(stats.seconds / 60)}m {stats.seconds % 60}s</dd>
                 <dt>Scans sent</dt><dd>{stats.scans}</dd>
                 <dt>Hits taken</dt><dd>{stats.hits}</dd>
-                <dt>Health left</dt><dd>{stats.health}%</dd>
+                <dt>Hearts left</dt><dd>{stats.hearts} / {maxHearts}</dd>
               </dl>
             )}
             <div className="pause-actions">

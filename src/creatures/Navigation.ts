@@ -10,14 +10,43 @@ const point = ({ x, z }: GroundPoint) => ({ x, y: 0.5, z })
 let clearance = buildClearance()
 
 function buildClearance() {
-  return walls.map(({ min, max }) => ({
-    min: { x: min.x - monsterRadius, y: 0, z: min.z - monsterRadius },
-    max: { x: max.x + monsterRadius, y: 1, z: max.z + monsterRadius },
-  }))
+  return walls.map((wall) => {
+    const { min, max } = wall
+    const box = {
+      min: { x: min.x - monsterRadius, y: 0, z: min.z - monsterRadius },
+      max: { x: max.x + monsterRadius, y: 1, z: max.z + monsterRadius },
+    }
+    return { wall, box }
+  })
 }
 
 export function canWalk(from: GroundPoint, to: GroundPoint) {
-  return !segmentBlocked(point(from), point(to), clearance)
+  const start = point(from)
+  const end = point(to)
+  const minX = Math.min(from.x, to.x), maxX = Math.max(from.x, to.x)
+  const minZ = Math.min(from.z, to.z), maxZ = Math.max(from.z, to.z)
+  return clearance.every(({ wall, box }) => {
+    if (box.min.x > maxX || box.max.x < minX || box.min.z > maxZ || box.max.z < minZ) return true
+    if (!segmentBlocked(start, end, [box])) return true
+
+    // A circular body can pass through the unused corners of an expanded box.
+    const { min, max } = wall
+    if (segmentBlocked(start, end, [
+      { min: { ...box.min, x: min.x }, max: { ...box.max, x: max.x } },
+      { min: { ...box.min, z: min.z }, max: { ...box.max, z: max.z } },
+    ])) return false
+    const dx = to.x - from.x
+    const dz = to.z - from.z
+    const lengthSquared = dx * dx + dz * dz
+    for (const x of [min.x, max.x]) {
+      for (const z of [min.z, max.z]) {
+        const along = lengthSquared ? ((x - from.x) * dx + (z - from.z) * dz) / lengthSquared : 0
+        const t = Math.min(1, Math.max(0, along))
+        if (Math.hypot(from.x + t * dx - x, from.z + t * dz - z) < monsterRadius) return false
+      }
+    }
+    return true
+  })
 }
 
 /**

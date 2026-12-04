@@ -57,26 +57,27 @@ export class EncounterDirector {
     }
   }
 
-  private attackerAt(player: Point) {
-    const creature = this.responder
-    if (!creature || !this.playerSignal || !creature.responding) return
+  private canReach(creature: CreatureAI, player: Point, range: number = creature.profile.reach) {
     const { x, z } = creature.pose
-    if (Math.hypot(x - player.x, z - player.z) > creature.profile.reach) return
-    if (!segmentBlocked({ x, y: 0.75, z }, player, occluders)) return creature
+    return Math.hypot(x - player.x, z - player.z) <= range
+      && !segmentBlocked({ x, y: 0.75, z }, player, occluders)
   }
 
   update(dt: number, escaping = false, player?: Point): CreatureAI | undefined {
-    const nearby = player && this.attackerAt(player)
-    if (nearby && player) nearby.beginStrike(player)
     this.time += dt
+    const responder = this.responder
+    if (player && responder?.state === 'chase' && this.playerSignal && this.canReach(responder, player, 3.2)) {
+      responder.trackNearbyPlayer(player)
+    }
+    let hit: CreatureAI | undefined
     for (const creature of this.creatures) {
+      // Proximity contact works even for a quiet player and an idle hunter.
+      if (player && this.canReach(creature, player)) creature.beginStrike(player)
       creature.update(dt, undefined, 0, escaping, (next) => this.creatures.every((other) =>
         other === creature || Math.hypot(next.x - other.pose.x, next.z - other.pose.z) >= creatureSpacing))
+      if (creature.consumeStrikeContact() && player && this.canReach(creature, player)
+        && creature.facesTarget(player)) hit ??= creature
     }
-    // Check reach, facing and cover again at contact. A missed swing is spent.
-    const striker = this.responder
-    const hit = striker?.consumeStrikeContact() && player && striker === this.attackerAt(player)
-      && striker.facesTarget(player) ? striker : undefined
     if (this.responder && !this.responder.responding) {
       this.responder = undefined
       this.playerSignal = false

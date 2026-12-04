@@ -195,6 +195,37 @@ test('walking sends cyan pulses and a nearby panel returns amber', async ({ page
   expect(amber).toBeGreaterThan(30)
 })
 
+test('a nearby idle hunter takes one heart and a new run restores all five', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'getRandomValues', {
+      value: (array: Uint32Array) => { array.fill(0); return array },
+    })
+  })
+  const time = new Date()
+  await page.clock.install({ time })
+  await page.clock.pauseAt(new Date(time.valueOf() + 1000))
+  await startWithKeyboard(page)
+  const hearts = page.getByRole('meter', { name: 'Hearts' })
+  await expect(hearts).toHaveAttribute('aria-valuenow', '5')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('w')
+  await page.clock.runFor(2025)
+  await page.keyboard.up('w')
+  await page.keyboard.press('Space')
+  await page.clock.runFor(1650)
+  await page.keyboard.down('a')
+  await page.clock.runFor(1530)
+  await page.keyboard.up('a')
+  await page.keyboard.up('Shift')
+  await page.clock.runFor(750)
+  await expect(hearts).toHaveAttribute('aria-valuenow', '4')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Restart' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(hearts).toHaveAttribute('aria-valuenow', '5')
+})
+
 test('starts quietly and escalates repeated signals near a hunter', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
   // Replay a known patrol layout for this scripted hearing scenario.

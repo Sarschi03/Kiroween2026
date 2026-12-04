@@ -8,15 +8,15 @@ import type { MonsterKind } from '../world/Monsters'
 import { canWalk, monsterRadius, routeTo, smoothRoute } from './Navigation'
 
 export const difficulty = {
-  brute: { tier: 'Easy', speed: 1.25, reach: 1.4, damage: 26, hearing: 0.76 },
-  crawler: { tier: 'Medium', speed: 1.75, reach: 1.14, damage: 14, hearing: 0.9 },
-  spider: { tier: 'Medium', speed: 2.12, reach: 0.95, damage: 8, hearing: 0.84 },
-  wraith: { tier: 'Medium', speed: 1.58, reach: 0.88, damage: 16, hearing: 0.94 },
-  shellback: { tier: 'Easy', speed: 1.05, reach: 1.0, damage: 22, hearing: 0.7 },
-  maw: { tier: 'Hard', speed: 2.25, reach: 0.9, damage: 20, hearing: 0.96 },
-  hopper: { tier: 'Hard', speed: 2.36, reach: 1.12, damage: 15, hearing: 0.94 },
-  stalker: { tier: 'Very hard', speed: 2.46, reach: 1.28, damage: 24, hearing: 1 },
-} as const satisfies Record<MonsterKind, { tier: string; speed: number; reach: number; damage: number; hearing: number }>
+  brute: { tier: 'Easy', speed: 1.25, reach: 1.4, strikeDuration: 1.228, hearing: 0.76 },
+  crawler: { tier: 'Medium', speed: 1.75, reach: 1.14, strikeDuration: 0.952, hearing: 0.9 },
+  spider: { tier: 'Medium', speed: 2.12, reach: 0.95, strikeDuration: 0.814, hearing: 0.84 },
+  wraith: { tier: 'Medium', speed: 1.58, reach: 0.88, strikeDuration: 0.998, hearing: 0.94 },
+  shellback: { tier: 'Easy', speed: 1.05, reach: 1.0, strikeDuration: 1.136, hearing: 0.7 },
+  maw: { tier: 'Hard', speed: 2.25, reach: 0.9, strikeDuration: 1.090, hearing: 0.96 },
+  hopper: { tier: 'Hard', speed: 2.36, reach: 1.12, strikeDuration: 0.975, hearing: 0.94 },
+  stalker: { tier: 'Very hard', speed: 2.46, reach: 1.28, strikeDuration: 1.182, hearing: 1 },
+} as const satisfies Record<MonsterKind, { tier: string; speed: number; reach: number; strikeDuration: number; hearing: number }>
 
 export type CreaturePose = GroundPoint & { index: number; yaw: number; distance: number; walking: boolean; gaitWeight: number; attack: number }
 export type CreatureState = 'idle' | 'patrol' | 'investigate' | 'search' | 'chase' | 'return'
@@ -65,14 +65,10 @@ export class CreatureAI {
   private strikeResolved = false
   private nextStrike = 0
 
-  private get strikeDuration() {
-    return 0.63 + this.profile.damage * 0.023
-  }
-
   beginStrike(target: GroundPoint) {
-    if (!this.responding || this.elapsed - this.lastHeardAt > soundMemory || this.elapsed < this.nextStrike) return
+    if (this.elapsed < this.nextStrike) return
     this.strikeStarted = this.elapsed
-    this.nextStrike = this.elapsed + this.strikeDuration + 0.65
+    this.nextStrike = this.elapsed + this.profile.strikeDuration + 0.65
     this.strikeHeading = Math.atan2(target.x - this.pose.x, target.z - this.pose.z)
     this.strikeResolved = false
   }
@@ -152,6 +148,15 @@ export class CreatureAI {
     return true
   }
 
+  trackNearbyPlayer(player: GroundPoint) {
+    // The director has verified local line of sight. Preserve sound-based acquisition.
+    this.lastHeardAt = this.elapsed
+    if (!this.lastHeard || distanceBetween(this.lastHeard, player) > 0.4) {
+      this.lastHeard = { x: player.x, z: player.z }
+      this.replanIn = Math.min(this.replanIn, 0.16)
+    }
+  }
+
   /** Player coordinates are deliberately unused: decisions depend on observations. */
   update(dt: number, _player?: GroundPoint, _heading = 0, escaping = false,
     canAdvance?: (next: GroundPoint) => boolean): void {
@@ -161,7 +166,7 @@ export class CreatureAI {
       this.suspicion = Math.max(0, this.suspicion - dt * 0.075)
     }
 
-    const swing = (this.elapsed - this.strikeStarted) / this.strikeDuration
+    const swing = (this.elapsed - this.strikeStarted) / this.profile.strikeDuration
     this.pose.attack = swing < 1 ? swing : 0
     const gaitTarget = this.pose.walking && swing >= 1 ? 1 : 0
     this.pose.gaitWeight += (gaitTarget - this.pose.gaitWeight) * (1 - Math.exp(-dt * 10))
@@ -244,7 +249,10 @@ export class CreatureAI {
     const desiredSpeed = speed * facing
     this.speed += (desiredSpeed - this.speed) * (1 - Math.exp(-dt * 8))
     const stride = Math.min(distance, this.speed * dt)
-    const candidate = moveWithCollision(this.pose, { x: dx * stride, z: dz * stride }, monsterRadius, walls)
+    const intended = { x: this.pose.x + dx * stride, z: this.pose.z + dz * stride }
+    // Preserve the swept path checked by navigation instead of sliding across its corner.
+    const candidate = canWalk(this.pose, intended) ? intended
+      : moveWithCollision(this.pose, { x: dx * stride, z: dz * stride }, monsterRadius, walls)
     const next = canAdvance && !canAdvance(candidate) ? this.pose : candidate
     const travelled = distanceBetween(this.pose, next)
     this.pose = {
@@ -256,7 +264,8 @@ export class CreatureAI {
     this.stuckFor = travelled < stride * 0.1 ? this.stuckFor + dt : 0
     if (this.stuckFor > 0.75) {
       this.route = []
-      this.replanIn = 0.8
+      this.speed = 0
+      this.replanIn = 0
       this.stuckFor = 0
       if (this.state === 'patrol') this.rest(2)
     } else if (this.state === 'patrol' && !this.route[1] && distanceBetween(this.pose, target) < 0.1) {

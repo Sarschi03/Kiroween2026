@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { createSoundEvent } from '../../src/audio/SoundEvent'
 import { CreatureAI, difficulty, isTrainingArea, perceivedSound } from '../../src/creatures/CreatureAI'
 import { creatureSpacing, EncounterDirector } from '../../src/creatures/EncounterDirector'
-import { canWalk, routeTo, smoothRoute } from '../../src/creatures/Navigation'
-import { floors, spawn } from '../../src/world/Level'
+import { canWalk, invalidateNavigation, routeTo, smoothRoute } from '../../src/creatures/Navigation'
+import { floors, spawn, walls } from '../../src/world/Level'
 
 const point = { x: -7.3, y: 1.6, z: -6 }
 const pulse = (timestamp: number, position = point, intensity = 0.92) =>
@@ -103,6 +103,14 @@ describe('sound-driven encounters', () => {
     expect(contacts).toHaveLength(1)
   })
 
+  it('allows an idle hunter to strike a silent player and uses one contact per swing', () => {
+    const director = new EncounterDirector()
+    expect(director.creatures[0]!.state).toBe('idle')
+    const hits = Array.from({ length: 60 }, () => director.update(1 / 60, false, point)).filter(Boolean)
+    expect(hits).toHaveLength(1)
+    expect(director.awareness).toBe('Undetected')
+  })
+
   it('lets an investigating hunter strike a nearby sound source before a full pursuit', () => {
     const director = new EncounterDirector()
     director.hear(pulse(0))
@@ -173,6 +181,20 @@ describe('sound-driven encounters', () => {
     expect(creature.hear({ ...machine, timestamp: 2 })).toBe(false)
     advance(creature, 5)
     expect(creature.state).toBe('search')
+  })
+
+  it('routes past the open space next to a rounded wall corner', () => {
+    const wall = { min: { x: 90, y: 0, z: 90 }, max: { x: 92, y: 2, z: 92 } }
+    walls.push(wall)
+    invalidateNavigation()
+    try {
+      const start = { x: 89.81, z: 89.81 }
+      expect(canWalk(start, { x: 89.5, z: 90.5 })).toBe(true)
+      expect(canWalk(start, { x: 90, z: 90 })).toBe(false)
+    } finally {
+      walls.pop()
+      invalidateNavigation()
+    }
   })
 
   it('uses species speeds and follows collision-safe smoothed routes', () => {

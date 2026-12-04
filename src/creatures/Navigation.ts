@@ -56,7 +56,7 @@ export function canWalk(from: GroundPoint, to: GroundPoint) {
  */
 export function invalidateNavigation() {
   clearance = buildClearance()
-  links = undefined
+  links.clear()
 }
 
 // ── Grid graph ─────────────────────────────────────────────────────────────
@@ -70,24 +70,27 @@ const nodes = Array.from({ length: width * height }, (_, i) => ({
   x: minX + (i % width) * step,
   z: minZ + Math.floor(i / width) * step,
 }))
-let links: number[][] | undefined
+const links = new Map<number, number[]>()
 
-function buildLinks() {
-  const open = nodes.map((node) => canWalk(node, node))
-  return nodes.map((node, i) => {
-    if (!open[i]) return []
-    const x = i % width
-    const z = Math.floor(i / width)
-    const adjacent = []
+function neighbors(i: number) {
+  const cached = links.get(i)
+  if (cached) return cached
+  const node = nodes[i]!
+  const x = i % width
+  const z = Math.floor(i / width)
+  const adjacent: number[] = []
+  if (canWalk(node, node)) {
     if (x > 0) adjacent.push(i - 1)
     if (x < width - 1) adjacent.push(i + 1)
     if (z > 0) adjacent.push(i - width)
     if (z < height - 1) adjacent.push(i + width)
-    return adjacent.filter((next) => open[next] && canWalk(node, nodes[next]!))
-  })
+  }
+  const reachable = adjacent.filter((next) => canWalk(nodes[next]!, nodes[next]!) && canWalk(node, nodes[next]!))
+  links.set(i, reachable)
+  return reachable
 }
 
-function closestNode(position: GroundPoint, graph: number[][]): number {
+function closestNode(position: GroundPoint): number {
   const x = Math.round((position.x - minX) / step)
   const z = Math.round((position.z - minZ) / step)
   let best = -1
@@ -96,10 +99,10 @@ function closestNode(position: GroundPoint, graph: number[][]): number {
     for (let dz = -3; dz <= 3; dz++) {
       if (x + dx < 0 || x + dx >= width || z + dz < 0 || z + dz >= height) continue
       const i = (z + dz) * width + x + dx
-      if (!graph[i]?.length) continue
+
       const node = nodes[i]!
       const d = Math.hypot(position.x - node.x, position.z - node.z)
-      if (d < distance && canWalk(position, node)) {
+      if (d < distance && canWalk(position, node) && neighbors(i).length) {
         best = i
         distance = d
       }
@@ -109,16 +112,15 @@ function closestNode(position: GroundPoint, graph: number[][]): number {
 }
 
 export function routeTo(from: GroundPoint, to: GroundPoint): GroundPoint[] {
-  const graph = (links ??= buildLinks())
-  const start = closestNode(from, graph)
-  const goal = closestNode(to, graph)
+  const start = closestNode(from)
+  const goal = closestNode(to)
   if (start < 0 || goal < 0) return []
   const parent = new Int32Array(nodes.length).fill(-1)
   parent[start] = start
   const queue = [start]
   for (let i = 0; i < queue.length && parent[goal] === -1; i++) {
     const current = queue[i]!
-    for (const next of graph[current]!) {
+    for (const next of neighbors(current)) {
       if (parent[next] !== -1) continue
       parent[next] = current
       queue.push(next)

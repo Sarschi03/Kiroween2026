@@ -24,8 +24,12 @@ export class EchoRenderer {
   private readonly blockers: InstancedMesh
   private readonly resizeObserver: ResizeObserver
   private clock = 0
+  private resolutionScale = 1
+  private frameTime = 0
+  private frameCount = 0
+  private stableWindows = 0
 
-  constructor(canvas: HTMLCanvasElement, private readonly camera: PerspectiveCamera) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly camera: PerspectiveCamera) {
     this.renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false })
     this.particles = new ParticleSystem()
     this.monsters = new MonsterClouds()
@@ -47,14 +51,41 @@ export class EchoRenderer {
   private resize(canvas: HTMLCanvasElement) {
     const width = Math.max(1, canvas.clientWidth)
     const height = Math.max(1, canvas.clientHeight)
-    const ratio = Math.min(window.devicePixelRatio, 1.5)
-    this.renderer.setPixelRatio(ratio)
-    this.renderer.setSize(width, height, false)
-    this.particles.setPixelRatio(ratio)
-    this.monsters.setPixelRatio(ratio)
+    this.updateResolution(width, height)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
     this.draw()
+  }
+
+  private updateResolution(width: number, height: number) {
+    // Limit fill rate on high-DPI screens. Restore detail only after sustained headroom.
+    const nativeRatio = Math.min(window.devicePixelRatio, 1.5, Math.sqrt(1_600_000 / (width * height)))
+    const ratio = nativeRatio * this.resolutionScale
+    this.renderer.setDrawingBufferSize(width, height, ratio)
+    this.particles.setPixelRatio(ratio)
+    this.monsters.setPixelRatio(ratio)
+  }
+
+  private adaptResolution(elapsed: number) {
+    if (elapsed <= 0 || elapsed > 0.75) {
+      this.frameTime = 0
+      this.frameCount = 0
+      this.stableWindows = 0
+      return
+    }
+    this.frameTime += elapsed
+    this.frameCount++
+    if (this.frameTime < 0.8) return
+    const average = this.frameTime / this.frameCount
+    this.frameTime = 0
+    this.frameCount = 0
+    this.stableWindows = average < 0.018 ? this.stableWindows + 1 : 0
+    const next = average > 0.024 ? Math.max(0.55, this.resolutionScale - 0.15)
+      : this.stableWindows >= 4 ? Math.min(1, this.resolutionScale + 0.1) : this.resolutionScale
+    if (next === this.resolutionScale) return
+    this.stableWindows = 0
+    this.resolutionScale = next
+    this.updateResolution(Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight))
   }
 
   setVoice(event?: SoundEvent, poses: readonly CreaturePose[] = []) {
@@ -73,7 +104,8 @@ export class EchoRenderer {
     this.monsters.update(now, reducedMotion, creatures)
   }
 
-  draw() {
+  draw(elapsed?: number) {
+    if (elapsed !== undefined) this.adaptResolution(elapsed)
     this.renderer.render(this.scene, this.camera)
   }
 

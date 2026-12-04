@@ -4,7 +4,7 @@ export class GameLoop {
   private accumulator = 0
   private readonly step = 1 / 60
 
-  constructor(private readonly update: (dt: number) => void, private readonly draw: () => void) {}
+  constructor(private readonly update: (dt: number) => void, private readonly draw: (elapsed: number) => void) {}
 
   start() {
     if (!this.frame) this.frame = requestAnimationFrame(this.tick)
@@ -26,7 +26,7 @@ export class GameLoop {
       this.update(this.step)
       if (!this.frame) return
     }
-    this.draw()
+    this.draw(elapsed)
     this.frame = requestAnimationFrame(this.tick)
   }
 }

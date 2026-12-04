@@ -131,10 +131,10 @@ export class GameEngine {
       const area = areaAt(playerPos)
       const session = useSession.getState()
       if (area !== session.area) session.setArea(area)
-    }, () => {
+    }, (elapsed) => {
       this.rendering.update(this.clock, useSession.getState().reducedMotion, this.poses)
       this.cargo.update(this.player.camera, this.delivery.status, this.clock, this.delivery.lastSignal, this.objectives.phase)
-      this.rendering.draw()
+      this.rendering.draw(elapsed)
     })
 
     this.unsubscribe = useSession.subscribe((state, previous) => {

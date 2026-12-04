@@ -47,6 +47,7 @@ export class MovingObjects {
   private occupants: readonly GroundPoint[] = []
   private clock = 0
   private lastVisibilityRefresh = -Infinity
+  private samplesDirty = true
   private readonly vector = new Vector3()
   private readonly box = new Box3()
 
@@ -154,6 +155,8 @@ export class MovingObjects {
       object.progress += Math.sign(target - previous) * Math.min(Math.abs(target - previous), dt / (kind === 'bridge' ? 2.4 : 1.5))
       if (kind === 'press' || kind === 'carriage') object.progress = 0.5 + 0.5 * Math.sin(this.clock * 0.85 + x)
       moved ||= previous !== object.progress
+      if (object.occluder && previous === object.progress) continue
+      this.samplesDirty = true
       if (kind === 'bridge') object.pivot.rotation.x = (1 - object.progress) * Math.PI / 2
       else if (kind === 'carriage') object.pivot.position.set(x + (object.progress - 0.5) * 2.8, 0.61, z)
       else object.pivot.position.y = object.progress * (height + 0.2)
@@ -188,6 +191,22 @@ export class MovingObjects {
       }
     }
     if (collisionChanged) invalidateNavigation()
+    this.samplesDirty ||= moved
+    for (const scan of this.scans) {
+      if (!scan.event) continue
+      const elapsed = this.clock - scan.event.timestamp
+      scan.points.visible = elapsed < scan.event.radius / pulseSpeed + 2.2
+      scan.uniforms.elapsed.value = elapsed
+      if (!scan.points.visible) scan.event = undefined
+      else if (moved && this.clock - this.lastVisibilityRefresh > 0.15) this.selectSamples(scan, scan.event)
+    }
+    if (moved && this.clock - this.lastVisibilityRefresh > 0.15) this.lastVisibilityRefresh = this.clock
+    if (this.scans.some(({ points }) => points.visible)) this.updateSamples()
+  }
+
+  private updateSamples() {
+    if (!this.samplesDirty) return
+    this.samplesDirty = false
     for (let i = 0; i < this.samples.length; i++) {
       const sample = this.samples[i]!
       const matrix = this.objects[sample.object]!.mesh.matrixWorld
@@ -198,15 +217,6 @@ export class MovingObjects {
     }
     this.positions.needsUpdate = true
     this.normals.needsUpdate = true
-    for (const scan of this.scans) {
-      if (!scan.event) continue
-      const elapsed = this.clock - scan.event.timestamp
-      scan.points.visible = elapsed < scan.event.radius / pulseSpeed + 2.2
-      scan.uniforms.elapsed.value = elapsed
-      if (!scan.points.visible) scan.event = undefined
-      else if (moved && this.clock - this.lastVisibilityRefresh > 0.15) this.selectSamples(scan, scan.event)
-    }
-    if (moved && this.clock - this.lastVisibilityRefresh > 0.15) this.lastVisibilityRefresh = this.clock
   }
 
   private computeBox(geometry: BoxGeometry) {
@@ -236,6 +246,7 @@ export class MovingObjects {
   }
 
   private selectSamples(scan: ReturnType<MovingObjects['createScan']>, event: SoundEvent) {
+    this.updateSamples()
     const { position, radius } = event
     const nearby = occluders.filter(({ min, max }) => min.x <= position.x + radius && max.x >= position.x - radius
       && min.z <= position.z + radius && max.z >= position.z - radius)

@@ -19,24 +19,38 @@ export function moveWithCollision(
   return { x, z }
 }
 
-const axes = ['x', 'y', 'z'] as const
+const segmentEpsilon = 1e-9
 
 export function segmentBlocked(origin: Point, target: Point, blocks: readonly Block[]): boolean {
-  return blocks.some(({ min, max }) => {
+  const x = origin.x, y = origin.y, z = origin.z
+  const dx = target.x - x, dy = target.y - y, dz = target.z - z
+  const ix = Math.abs(dx) < segmentEpsilon ? 0 : 1 / dx
+  const iy = Math.abs(dy) < segmentEpsilon ? 0 : 1 / dy
+  const iz = Math.abs(dz) < segmentEpsilon ? 0 : 1 / dz
+
+  // Inverse directions are shared across every box tested by this scan ray.
+  for (const { min, max } of blocks) {
     let entry = 0
     let exit = 1
-    for (const axis of axes) {
-      const delta = target[axis] - origin[axis]
-      if (Math.abs(delta) < 1e-9) {
-        if (origin[axis] < min[axis] || origin[axis] > max[axis]) return false
-        continue
-      }
-      const near = (min[axis] - origin[axis]) / delta
-      const far = (max[axis] - origin[axis]) / delta
-      entry = Math.max(entry, Math.min(near, far))
-      exit = Math.min(exit, Math.max(near, far))
-      if (exit < entry) return false
-    }
-    return entry < 0.99999 && exit > 0.00001
-  })
+    if (iy) {
+      entry = Math.max(entry, ((iy > 0 ? min.y : max.y) - y) * iy)
+      exit = Math.min(exit, ((iy > 0 ? max.y : min.y) - y) * iy)
+      if (exit < entry) continue
+    } else if (y < min.y || y > max.y) continue
+
+    if (ix) {
+      entry = Math.max(entry, ((ix > 0 ? min.x : max.x) - x) * ix)
+      exit = Math.min(exit, ((ix > 0 ? max.x : min.x) - x) * ix)
+      if (exit < entry) continue
+    } else if (x < min.x || x > max.x) continue
+
+    if (iz) {
+      entry = Math.max(entry, ((iz > 0 ? min.z : max.z) - z) * iz)
+      exit = Math.min(exit, ((iz > 0 ? max.z : min.z) - z) * iz)
+      if (exit < entry) continue
+    } else if (z < min.z || z > max.z) continue
+
+    if (entry < 0.99999 && exit > 0.00001) return true
+  }
+  return false
 }

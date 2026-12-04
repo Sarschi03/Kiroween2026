@@ -76,3 +76,5 @@
 - [x] 19. Show five hearts, allow proximity strikes independently of sound detection, and align creature routing with collision. Requirements 8.1, 8.3 and 8.5.
 
 - [x] 20. Offer the microphone choice before play and hide the noise meter when microphone input is off. Requirement 8.10.
+
+- [x] 21. Cut scan and navigation work, cache static minimap drawing and adapt render resolution to sustained frame times. Requirements 6.1 and 6.2.

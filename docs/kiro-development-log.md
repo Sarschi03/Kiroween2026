@@ -151,3 +151,10 @@ The production build and 80 unit tests passed. The 11-scenario browser suite pas
 ## Microphone choice on entry
 
 The title screen asks whether to use the microphone before starting a run. Keyboard-only play is focused by default. Emitted noise appears only after the microphone begins calibrating or listening. Browser checks exercised declining, opting in, and continuing with Space after permission denial. The build, 80 unit tests and all 12 Chromium scenarios passed across the full run and a focused rerun. The voice screenshot test now calibrates while paused so the first machinery pulse cannot overlap the silence check.
+
+## Reducing scan and movement stalls
+
+Scan rays reuse inverse directions across blockers. Creature routing computes grid connections on demand after a door changes instead of rebuilding the whole grid. Moving machinery refreshes its point buffers on demand and the minimap caches static drawing. The renderer lowers resolution on sustained slow frames and restores it gradually.
+
+A seven-second walkthrough at 1280 by 720 with repeated manual pulses in software-rendered Chromium produced 79 frames before and 175 after. Median frame time fell from 50 to 33 ms and the 95th percentile from 317 to 67 ms. Frame intervals above 50 ms fell from 45 to 19. This was a local before-and-after measurement, and actual frame rates vary by device.
+The production build, all 80 unit tests and all 12 Chromium scenarios passed, including the complete escape route and sustained voice scan.

@@ -78,3 +78,5 @@
 - [x] 20. Offer the microphone choice before play and hide the noise meter when microphone input is off. Requirement 8.10.
 
 - [x] 21. Cut scan and navigation work, cache static minimap drawing and adapt render resolution to sustained frame times. Requirements 6.1 and 6.2.
+
+- [x] 22. Fix nearby visual acquisition, continued pursuit and body-crossing contact damage. Requirement 8.11.

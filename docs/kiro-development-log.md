@@ -158,3 +158,9 @@ Scan rays reuse inverse directions across blockers. Creature routing computes gr
 
 A seven-second walkthrough at 1280 by 720 with repeated manual pulses in software-rendered Chromium produced 79 frames before and 175 after. Median frame time fell from 50 to 33 ms and the 95th percentile from 317 to 67 ms. Frame intervals above 50 ms fell from 45 to 19. This was a local before-and-after measurement, and actual frame rates vary by device.
 The production build, all 80 unit tests and all 12 Chromium scenarios passed, including the complete escape route and sustained voice scan.
+
+## 2026-12-06 - Reliable pursuit and body contact
+
+A visible player within 4.5 meters can recruit one pursuing hunter. That hunter follows observed positions within eight meters of unobstructed sight, and uses the existing search and return states when sight is lost. A distant responder can yield to a nearby visible hunter. Crossing a creature's 0.6-meter body radius spends one strike contact, including movement between simulation samples, and the five-heart cooldown still applies.
+
+The production build and all 83 unit tests passed. All 12 browser scenarios passed across the regression run and focused reruns. Initial verification was interrupted by a long machine suspension and timeout failures. The escape route also needed to leave the pickup room before waiting for a broadcast and keep moving while power restores. The revised keyboard route reached victory and restarted with five hearts.

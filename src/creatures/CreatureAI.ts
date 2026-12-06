@@ -79,6 +79,13 @@ export class CreatureAI {
     return true
   }
 
+  consumeBodyContact(target: GroundPoint) {
+    if (this.elapsed < this.nextStrike && this.strikeResolved) return false
+    this.beginStrike(target)
+    this.strikeResolved = true
+    return true
+  }
+
   facesTarget(target: GroundPoint) {
     const direction = Math.atan2(target.x - this.pose.x, target.z - this.pose.z)
     return distanceBetween(this.pose, target) < 0.15 || Math.abs(signedTurn(this.pose.yaw, direction)) < 0.95
@@ -155,6 +162,16 @@ export class CreatureAI {
       this.lastHeard = { x: player.x, z: player.z }
       this.replanIn = Math.min(this.replanIn, 0.16)
     }
+  }
+
+  pursueVisiblePlayer(player: GroundPoint) {
+    if (this.state !== 'chase') {
+      this.state = 'chase'
+      this.suspicion = 1
+      this.route = []
+      this.replanIn = 0
+    }
+    this.trackNearbyPlayer(player)
   }
 
   /** Player coordinates are deliberately unused: decisions depend on observations. */

@@ -16,6 +16,7 @@ export class EncounterDirector {
   private playerSignal = false
   private releaseAt = -Infinity
   private time = 0
+  private previousPlayer: Point | undefined
 
   get awareness(): 'Undetected' | 'Sound investigated' | 'Pursuit' | 'Searching' {
     if (!this.responder?.responding || !this.playerSignal) return 'Undetected'
@@ -65,19 +66,43 @@ export class EncounterDirector {
 
   update(dt: number, escaping = false, player?: Point): CreatureAI | undefined {
     this.time += dt
-    const responder = this.responder
-    if (player && responder?.state === 'chase' && this.playerSignal && this.canReach(responder, player, 3.2)) {
-      responder.trackNearbyPlayer(player)
+    if (player) {
+      if (!this.responder?.responding || !this.canReach(this.responder, player, 8)) {
+        const nearby = this.creatures.filter((creature) => this.canReach(creature, player, 4.5))
+          .sort((a, b) => Math.hypot(a.pose.x - player.x, a.pose.z - player.z)
+            - Math.hypot(b.pose.x - player.x, b.pose.z - player.z))[0]
+        if (nearby && nearby !== this.responder) {
+          this.responder?.disengage()
+          this.responder = nearby
+        }
+      }
+      const responder = this.responder
+      if (responder && this.canReach(responder, player, responder.state === 'chase' ? 8 : 4.5)) {
+        responder.pursueVisiblePlayer(player)
+        this.playerSignal = true
+      }
     }
     let hit: CreatureAI | undefined
     for (const creature of this.creatures) {
       // Proximity contact works even for a quiet player and an idle hunter.
       if (player && this.canReach(creature, player)) creature.beginStrike(player)
+      if (player) {
+        const previous = this.previousPlayer ?? player
+        const dx = player.x - previous.x
+        const dz = player.z - previous.z
+        const lengthSquared = dx * dx + dz * dz
+        const along = lengthSquared ? ((creature.pose.x - previous.x) * dx
+          + (creature.pose.z - previous.z) * dz) / lengthSquared : 0
+        const t = Math.max(0, Math.min(1, along))
+        const contact = { x: previous.x + t * dx, y: player.y, z: previous.z + t * dz }
+        if (this.canReach(creature, contact, 0.6) && creature.consumeBodyContact(player)) hit ??= creature
+      }
       creature.update(dt, undefined, 0, escaping, (next) => this.creatures.every((other) =>
         other === creature || Math.hypot(next.x - other.pose.x, next.z - other.pose.z) >= creatureSpacing))
       if (creature.consumeStrikeContact() && player && this.canReach(creature, player)
         && creature.facesTarget(player)) hit ??= creature
     }
+    this.previousPlayer = player ? { ...player } : undefined
     if (this.responder && !this.responder.responding) {
       this.responder = undefined
       this.playerSignal = false

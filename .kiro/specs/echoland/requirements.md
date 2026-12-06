@@ -42,7 +42,7 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 
 3.5 The training room and first corridor stretch shall contain no hunter spawn. Hunters shall rest initially and patrol seeded local territories outside the training area. All placements shall be on walkable authored ground.
 
-3.6 A sound event may recruit at most one responding hunter at a time. The first audible signal shall cause investigation. Repeated loud signals shall increase suspicion and escalate into pursuit. A creature shall retain the last audible position and shall never obtain a new target from the silent player's live coordinates. After four seconds without a new audible signal, it shall search briefly and return home.
+3.6 A sound event may recruit at most one responding hunter at a time. The first audible signal shall cause investigation. Repeated loud signals shall increase suspicion and escalate into pursuit. A creature retains its last observed position. New targets require an audible event or short-range unobstructed sight. After four seconds without a new audible signal, it shall search briefly and return home.
 
 3.7 Hearing range shall be bounded by the event radius, species sensitivity and occlusion. Quieter voices and crouching shall carry less far than loud signals. Routine machinery may distract a resting hunter, but shall not renew an existing pursuit. The HUD shall show decaying player noise and discrete encounter awareness.
 
@@ -101,3 +101,5 @@ ECHO is a first-person browser horror game set in an abandoned underground resea
 - 8.9. Five distinct hunters patrol separate territories and retain spacing during pursuit. The strike is readable before contact and still requires close range, facing and unobstructed line of sight.
 
 - 8.10. Entering from the title screen offers microphone and keyboard-only play. Device permission is requested only after opt-in. The HUD hides the emitted-noise meter whenever microphone input is unavailable or off.
+
+- 8.11. A hunter can acquire a visible player within 4.5 meters and continue pursuit within eight meters of unobstructed sight. Losing sight leads to the existing memory, search and return behavior. Crossing a creature's body shall register one contact hit with the existing heart cooldown.

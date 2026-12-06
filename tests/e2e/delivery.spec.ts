@@ -76,7 +76,13 @@ test('inspects the locked exit, installs KIRO Core, escapes after power-up and r
   await page.clock.runFor(250)
   await expect(mission).toContainText('Carry the KIRO Core')
 
-  // Allow the first cargo broadcast, then pause without advancing the simulation.
+  // Leave the hunter's room before waiting for a broadcast.
+  await move(page, 's', 2)
+  await page.keyboard.press('Space')
+  await page.clock.runFor(1300)
+  await move(page, 'd', 7.3)
+  await move(page, 'w', 4)
+  // Allow a cargo broadcast, then pause without advancing the simulation.
   await page.clock.runFor(5100)
   await expect(page.getByRole('meter', { name: 'Noise intensity' })).toHaveCount(0)
   await page.keyboard.press('Escape')
@@ -86,11 +92,6 @@ test('inspects the locked exit, installs KIRO Core, escapes after power-up and r
   await page.keyboard.press('Enter')
   await expect(mission).toContainText('Carry the KIRO Core')
 
-  await move(page, 's', 2)
-  await page.keyboard.press('Space')
-  await page.clock.runFor(1300)
-  await move(page, 'd', 7.3)
-  await move(page, 'w', 4)
   const eastRoute = straightRuns(routeTo({ x: 0, z: -10 }, logoDestination))
   expect(eastRoute.length).toBeGreaterThan(1)
   await follow(page, eastRoute)
@@ -102,8 +103,13 @@ test('inspects the locked exit, installs KIRO Core, escapes after power-up and r
   await expect(page.getByRole('heading', { name: 'You escaped' })).toHaveCount(0)
 
   await follow(page, [...eastRoute].reverse())
+  // Keep moving while power restores. A hunter can now follow a visible player.
+  await follow(page, [{ x: 0, z: 4 }])
+  for (let lap = 0; lap < 5; lap++) {
+    await follow(page, [{ x: 4, z: 4 }, { x: 4, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 4 }])
+  }
   await follow(page, [{ x: 0, z: -5.7 }])
-  await page.clock.runFor(15_500)
+  await page.clock.runFor(250)
   await expect(mission).toContainText('Press E to escape')
   await page.keyboard.press('e')
   await expect(page.getByRole('heading', { name: 'You escaped' })).toBeVisible()

@@ -229,6 +229,13 @@ test('a nearby idle hunter takes one heart and a new run restores all five', asy
   await page.keyboard.up('Shift')
   await page.clock.runFor(750)
   await expect(hearts).toHaveAttribute('aria-valuenow', '4')
+  await expect(page.locator('.awareness')).toContainText('Pursuit')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('a')
+  await page.clock.runFor(450)
+  await page.keyboard.up('a')
+  await page.keyboard.up('Shift')
+  expect(Number(await hearts.getAttribute('aria-valuenow'))).toBeLessThan(5)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Restart' }).focus()
   await page.keyboard.press('Enter')
@@ -271,8 +278,7 @@ test('starts quietly and escalates repeated signals near a hunter', async ({ pag
       capturedPursuit = true
     }
   }
-  // The bridge first opens and stops attenuating the signal. Then the hunter can hear it.
-  expect(observed.has('Sound investigated')).toBe(true)
+  // The open bridge lets the hunter acquire this nearby player by sight or sound.
   expect(observed.has('Pursuit')).toBe(true)
   // Break contact before falling silent. Staying in striking range can be fatal.
   await page.keyboard.down('Shift')

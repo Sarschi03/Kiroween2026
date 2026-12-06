@@ -108,7 +108,38 @@ describe('sound-driven encounters', () => {
     expect(director.creatures[0]!.state).toBe('idle')
     const hits = Array.from({ length: 60 }, () => director.update(1 / 60, false, point)).filter(Boolean)
     expect(hits).toHaveLength(1)
-    expect(director.awareness).toBe('Undetected')
+    expect(director.awareness).toBe('Pursuit')
+  })
+
+  it('acquires a nearby visible player and follows their changing position', () => {
+    const director = new EncounterDirector()
+    const brute = director.creatures[0]!
+    const start = { ...brute.pose }
+    for (let frame = 0; frame < 180; frame++) {
+      director.update(1 / 60, false, { x: -5.3, y: 1.6, z: -6 - frame / 180 })
+    }
+    expect(director.awareness).toBe('Pursuit')
+    expect(Math.hypot(brute.pose.x - start.x, brute.pose.z - start.z)).toBeGreaterThan(1)
+    expect(Math.hypot(brute.pose.x + 5.3, brute.pose.z + 7)).toBeLessThan(2)
+  })
+
+  it('hits a player crossing its body even when the wind-up has not finished', () => {
+    const director = new EncounterDirector()
+    director.update(1 / 60, false, { x: -7.3, y: 1.6, z: -6 })
+    const hit = director.update(1 / 60, false, { x: -9.1, y: 1.6, z: -6 })
+    expect(hit).toBe(director.creatures[0])
+    expect(director.update(1 / 60, false, { x: -8.2, y: 1.6, z: -6 })).toBeUndefined()
+  })
+
+  it('keeps quiet players hidden through walls and forgets a lost visual target', () => {
+    const director = new EncounterDirector()
+    director.update(1 / 60, false, { x: -8.2, y: 1.6, z: -3.4 })
+    expect(director.awareness).toBe('Pursuit')
+    for (let i = 0; i < 600; i++) director.update(1 / 60, false, spawn)
+    expect(director.awareness).not.toBe('Pursuit')
+    const hidden = new EncounterDirector()
+    hidden.update(1 / 60, false, { x: -8.2, y: 1.6, z: -1 })
+    expect(hidden.awareness).toBe('Undetected')
   })
 
   it('lets an investigating hunter strike a nearby sound source before a full pursuit', () => {
